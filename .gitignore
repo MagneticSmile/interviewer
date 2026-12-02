@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Candidate privacy protection — never commit real resumes or generated exams
+*.pdf
+*.doc
+*.docx
+面试考题-*.md
+

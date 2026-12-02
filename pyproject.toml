@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "e2e-interviewer"
+version = "0.2.0"
+description = "自动驾驶端到端算法工程师面试研究 Agent Skill — 结构化简历提取与考题生成工具"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+
+# 核心功能（.docx 段落/标题/表格解析、校验与 JSON/纯文本输出）仅依赖 Python 标准库，
+# 无需强制安装第三方运行时包；脚本严禁在运行时自动执行 pip install。
+dependencies = []
+
+[project.optional-dependencies]
+# 旧版二进制 .doc 的 Python 降级解析后端（仅在无 LibreOffice/antiword/catdoc 时使用）
+doc = [
+  "olefile>=0.47,<1.0",
+]
+# 开发与自动化测试依赖（也可直接使用标准库 `python3 -m unittest` 运行测试）
+dev = [
+  "pytest>=8.0,<9.0",
+]
+all = [
+  "olefile>=0.47,<1.0",
+  "pytest>=8.0,<9.0",
+]
+
+# 不同文档格式的环境要求与降级策略说明（供工具链与维护者查阅）
+[tool.e2e-interviewer.format-support]
+pdf = "由宿主 Agent 原生 Read 工具直接读取，extract_resume.py 不做重复转换；不支持纯扫描图片 OCR。"
+docx = "仅依赖 Python >= 3.10 标准库（zipfile + ElementTree），完整保留标题、段落、列表与表格结构。"
+doc_priority_1 = "系统命令 libreoffice / soffice（无头转为临时 .docx 后走高保真结构解析，推荐）"
+doc_priority_2 = "系统命令 antiword 或 catdoc（输出纯文本并附带结构展平质量告警）"
+doc_priority_3 = "可选 Python 依赖 olefile（pip install -e '.[doc]'，原始 OLE 流降级解码并附带高可见度告警）"
+doc_fallback_failure = "以上均不可用时直接返回退出码 3（DOC_PARSER_UNAVAILABLE）并提示转换或显式安装，绝不自动装包。"
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v"
