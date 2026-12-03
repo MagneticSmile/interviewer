@@ -220,7 +220,22 @@ class ClaimDrivenKnowledgeSelectionTests(unittest.TestCase):
         self.assertEqual(len(record["selected_l1"]), 1)
         self.assertEqual(len(record["selected_l2"]), 1)
         self.assertEqual(record["total_files_selected"], 2)
+        self.assertLessEqual(record["total_chars"], 12000)
         self.assertGreaterEqual(len(record["skipped_due_to_budget"]), 1)
+
+    def test_character_budget_never_admits_an_oversized_first_file(self) -> None:
+        claims_doc, profile_doc = self._sample_diffusion_claims()
+        record = select_knowledge_from_claims(
+            claims_doc,
+            profile_doc=profile_doc,
+            max_l1=3,
+            max_l2=3,
+            max_total=5,
+            max_chars=1,
+        )
+        self.assertEqual(record["selected"], [])
+        self.assertEqual(record["total_chars"], 0)
+        self.assertTrue(record["skipped_due_to_budget"])
 
     def test_cli_invocation_with_claims_file_and_output_manifest(self) -> None:
         claims_doc, profile_doc = self._sample_diffusion_claims()

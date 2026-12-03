@@ -1,6 +1,6 @@
 # Python 与 PyTorch 编程（python-pytorch-coding）
 
-> 按需加载知识模块：仅用于建立客观技术背景与追问视角，不能用于证明候选人个人贡献。
+> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
 
 ## 核心考察维度
 

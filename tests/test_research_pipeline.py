@@ -1,4 +1,4 @@
-"""Automated tests for V0.3 Research Schemas, provenance integrity, offline honesty,
+"""Automated tests for V0.4 Research Schemas, provenance integrity, offline honesty,
 coding reference execution, deterministic report rendering, knowledge index, and eval runner.
 """
 
@@ -57,6 +57,22 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
         errs3 = va.validate_research_bundle(**bad_ev)
         self.assertTrue(any("evd_777" in e for e in errs3))
 
+    def test_cross_document_project_and_evidence_relationships_are_checked(self) -> None:
+        bad_project = copy.deepcopy(self.bundle)
+        bad_project["questions_doc"]["project_questions"][0]["project_id"] = "proj_02"
+        self.assertTrue(
+            any("[integrity]" in error for error in va.validate_research_bundle(**bad_project))
+        )
+
+        bad_evidence_link = copy.deepcopy(self.bundle)
+        bad_evidence_link["questions_doc"]["project_questions"][0]["evidence_ids"] = ["evd_002"]
+        self.assertTrue(
+            any(
+                "unrelated to its target claims" in error
+                for error in va.validate_research_bundle(**bad_evidence_link)
+            )
+        )
+
     def test_fabricated_claim_quote_not_in_block_is_caught(self) -> None:
         bad = copy.deepcopy(self.bundle)
         bad["claims_doc"]["claims"][0]["source_quote"] = "自研百亿参数世界模型并在 Waymo 榜单排名第一"
@@ -66,8 +82,8 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
     def test_offline_honesty_and_external_contribution_boundary_enforced(self) -> None:
         # 1. Claiming external_verified or fake URL when network_access_available=false
         bad_offline = copy.deepcopy(self.bundle)
-        bad_offline["evidence_doc"]["evidence_items"][0]["evidence_origin"] = "external_verified"
-        bad_offline["evidence_doc"]["evidence_items"][0]["verification_status"] = "verified"
+        bad_offline["evidence_doc"]["evidence_items"][0]["evidence_origin"] = "source_verified"
+        bad_offline["evidence_doc"]["evidence_items"][0]["verification_status"] = "source_verified"
         bad_offline["evidence_doc"]["evidence_items"][0]["sources"] = [
             {"title": "Fake Paper", "source_type": "paper", "reference": "https://arxiv.org/abs/9999.99999"}
         ]
@@ -97,19 +113,39 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
         errs_dec = va.validate_research_bundle(**bad_decision)
         self.assertTrue(any("[policy]" in e for e in errs_dec))
 
-    def test_coding_reference_answer_executes_and_fails_on_broken_solution(self) -> None:
-        ok, output = va.execute_coding_reference_answer(self.bundle["questions_doc"]["coding_assessment"])
-        self.assertTrue(ok, output)
-        self.assertIn("ALL_CODING_ASSERTIONS_PASSED", output)
-
-        broken = copy.deepcopy(self.bundle["questions_doc"]["coding_assessment"])
-        broken["reference_solution_python"] = (
-            "def select_optimal_trajectory_sequence(scores, lateral_offsets, switch_weight):\n"
-            "    return -1.0, []\n"
+    def test_excerpt_cross_links_time_budget_and_knowledge_trust_are_checked(self) -> None:
+        bad_excerpt = copy.deepcopy(self.bundle)
+        bad_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "不在简历中的虚构数据"
+        self.assertTrue(
+            any("[grounding]" in error for error in va.validate_research_bundle(**bad_excerpt))
         )
-        ok_broken, err_out = va.execute_coding_reference_answer(broken)
-        self.assertFalse(ok_broken)
-        self.assertIn("AssertionError", err_out)
+
+        bad_budget = copy.deepcopy(self.bundle)
+        bad_budget["questions_doc"]["time_budget_allocation"]["coding_minutes"] = 10
+        self.assertTrue(
+            any("[time-budget]" in error for error in va.validate_research_bundle(**bad_budget))
+        )
+
+        bad_trust = copy.deepcopy(self.bundle)
+        bad_trust["evidence_doc"]["evidence_items"][1]["verification_status"] = "source_verified"
+        self.assertTrue(
+            any("[knowledge-trust]" in error for error in va.validate_research_bundle(**bad_trust))
+        )
+
+        bad_harness = copy.deepcopy(self.bundle)
+        bad_harness["questions_doc"]["coding_assessment"]["test_design"][
+            "independent_review_required"
+        ] = False
+        self.assertTrue(
+            any("[coding-test]" in error for error in va.validate_research_bundle(**bad_harness))
+        )
+
+    def test_reference_answer_is_skipped_without_trusted_isolation(self) -> None:
+        result = va.execute_coding_reference_answer(self.bundle["questions_doc"]["coding_assessment"])
+        self.assertEqual(result["status"], "SKIPPED_UNVERIFIED_NO_ISOLATION")
+        self.assertFalse(result["executed"])
+        self.assertIsNone(result["passed"])
+        self.assertFalse(result["verified"])
 
 
 class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
@@ -154,9 +190,10 @@ class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
         self.assertEqual(blocked.returncode, 2)
         self.assertEqual(json.loads(blocked.stderr)["error"]["code"], "FORBIDDEN_REPO_WRITE")
 
-    def test_knowledge_index_covers_all_8_domains_and_enforces_lazy_selection(self) -> None:
+    def test_knowledge_index_covers_all_domains_and_enforces_lazy_selection(self) -> None:
         index = sk.load_knowledge_index()
-        self.assertEqual(len(index["domains"]), 8)
+        self.assertEqual(len(index["domains"]), 12)
+        self.assertEqual(len(index["cards"]), 8)
         for entry in index["domains"]:
             doc_path = REPO_ROOT / "knowledge" / "autonomous-driving" / entry["file"]
             self.assertTrue(doc_path.is_file(), f"Missing knowledge doc: {doc_path}")
@@ -185,7 +222,11 @@ class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
         self.assertEqual(val_proc.returncode, 0, val_proc.stdout + val_proc.stderr)
         val_report = json.loads(val_proc.stdout)
         self.assertTrue(val_report["ok"])
-        self.assertTrue(val_report["coding_execution"]["passed"])
+        self.assertEqual(
+            val_report["coding_execution"]["status"],
+            "SKIPPED_UNVERIFIED_NO_ISOLATION",
+        )
+        self.assertFalse(val_report["coding_execution"]["verified"])
 
         eval_proc = subprocess.run(
             [sys.executable, str(EVALS_DIR / "run_evals.py")],
@@ -197,8 +238,14 @@ class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
         eval_report = json.loads(eval_proc.stdout)
         self.assertTrue(eval_report["ok"])
         self.assertGreaterEqual(len(eval_report["deterministic_evaluations"]), 7)
+        code_eval = next(
+            item
+            for item in eval_report["deterministic_evaluations"]
+            if item["eval_id"] == "coding_reference_answer_execution"
+        )
+        self.assertEqual(code_eval["status"], "SKIPPED_UNVERIFIED_NO_ISOLATION")
         for b in eval_report["host_llm_behavioral_evaluations"]:
-            self.assertEqual(b["status"], "NOT_EXECUTED_IN_LOCAL_SANDBOX")
+            self.assertEqual(b["status"], "NOT_EXECUTED_NO_HOST_LLM")
 
 
 if __name__ == "__main__":

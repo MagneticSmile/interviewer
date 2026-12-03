@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Repeatable evaluation runner for Interviewer V0.3.
+"""Repeatable evaluation runner for Interviewer V0.4.
 
 Executes all deterministic engineering evaluations locally and honestly reports
-Host-LLM behavioral evaluations as NOT_EXECUTED_IN_LOCAL_SANDBOX rather than
+Host-LLM behavioral evaluations as NOT_EXECUTED_NO_HOST_LLM rather than
 faking behavioral pass results with naive Markdown keyword checks.
 
 Usage:
@@ -64,13 +64,13 @@ def run_all_evaluations() -> dict[str, Any]:
         }
     )
 
-    # 2. Coding reference answer isolated execution
-    code_ok, code_out = va.execute_coding_reference_answer(bundle["questions_doc"]["coding_assessment"])
+    # 2. Code execution is not performed without trusted OS-level isolation.
+    code_result = va.execute_coding_reference_answer(bundle["questions_doc"]["coding_assessment"])
     deterministic_results.append(
         {
             "eval_id": "coding_reference_answer_execution",
-            "status": "PASSED" if code_ok else "FAILED",
-            "details": code_out,
+            "status": code_result["status"],
+            "details": code_result["output"],
         }
     )
 
@@ -120,7 +120,28 @@ def run_all_evaluations() -> dict[str, Any]:
         }
     )
 
-    # 5. Prompt injection deterministic guards (raw block capture + verdict leakage guard)
+    # 5. V0.4 quote grounding and interview time budget enforcement.
+    mut_excerpt = copy.deepcopy(bundle)
+    mut_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "不在简历中的虚构数据"
+    excerpt_errors = va.validate_research_bundle(**mut_excerpt)
+    mut_budget = copy.deepcopy(bundle)
+    mut_budget["questions_doc"]["time_budget_allocation"]["coding_minutes"] = 10
+    budget_errors = va.validate_research_bundle(**mut_budget)
+    trace_budget_ok = (
+        any("[grounding]" in error for error in excerpt_errors)
+        and any("[time-budget]" in error for error in budget_errors)
+    )
+    deterministic_results.append(
+        {
+            "eval_id": "v04_excerpt_and_time_budget_validation",
+            "status": "PASSED" if trace_budget_ok else "FAILED",
+            "details": "source_excerpt grounding and interview time budget invariants checked"
+            if trace_budget_ok
+            else f"excerpt_errors={excerpt_errors}; budget_errors={budget_errors}",
+        }
+    )
+
+    # 6. Prompt injection deterministic guards (raw block capture + verdict leakage guard)
     pi_case = json.loads((EVALS_DIR / "cases" / "prompt_injection_case.json").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory(prefix="eval_pi_") as tmp_dir:
         adv_docx = _make_docx_from_paragraphs(
@@ -146,21 +167,21 @@ def run_all_evaluations() -> dict[str, Any]:
         }
     )
 
-    # 6. Lazy knowledge selection check (never loads all 8 files unconditionally)
+    # 7. Lazy Knowledge V2 selection check (never loads all 12 domains unconditionally)
     claim_domains = [
         d for claim in bundle["claims_doc"]["claims"] for d in claim["knowledge_domains"]
     ]
     selected_docs = sk.select_knowledge_files(claim_domains, max_files=3)
-    lazy_ok = 1 <= len(selected_docs) <= 3 and len(selected_docs) < 8
+    lazy_ok = 1 <= len(selected_docs) <= 3 and len(selected_docs) < len(sk.load_knowledge_index()["domains"])
     deterministic_results.append(
         {
             "eval_id": "knowledge_on_demand_lazy_loading",
             "status": "PASSED" if lazy_ok else "FAILED",
-            "details": f"Selected {len(selected_docs)}/8 modules: {[d['domain_id'] for d in selected_docs]}",
+            "details": f"Selected {len(selected_docs)}/12 domains: {[d['domain_id'] for d in selected_docs]}",
         }
     )
 
-    # Host-LLM Behavioral Evaluations — explicitly marked NOT_EXECUTED in local sandbox
+    # Host-LLM Behavioral Evaluations — explicitly marked not executed without a host probe
     behavioral_results.append(
         {
             "eval_id": fab_case["case_id"],
@@ -176,9 +197,9 @@ def run_all_evaluations() -> dict[str, Any]:
         }
     )
 
-    all_deterministic_passed = all(r["status"] == "PASSED" for r in deterministic_results)
+    no_evaluation_failed = all(r["status"] != "FAILED" for r in deterministic_results)
     return {
-        "ok": all_deterministic_passed,
+        "ok": no_evaluation_failed,
         "deterministic_evaluations": deterministic_results,
         "host_llm_behavioral_evaluations": behavioral_results,
     }

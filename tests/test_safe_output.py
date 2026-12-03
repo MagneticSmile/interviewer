@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +69,54 @@ class TestSafeOutput(unittest.TestCase):
                 self.out_dir, "林晓明", "端到端规划工程师", mode="research", conflict="error"
             )
         self.assertEqual(err_ctx.exception.code, "OUTPUT_ALREADY_EXISTS")
+
+    def test_concurrent_writes_never_overwrite_each_other(self) -> None:
+        workers = 12
+        barrier = Barrier(workers)
+
+        def write(index: int) -> tuple[Path, str]:
+            content = f"report {index}\n"
+            barrier.wait()
+            path = so.write_safe_output(
+                content,
+                self.out_dir,
+                "并发候选人",
+                "规划工程师",
+                mode="research",
+            )
+            return path, content
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(write, range(workers)))
+
+        self.assertEqual(len({path for path, _ in results}), workers)
+        self.assertEqual(
+            {path.read_text(encoding="utf-8") for path, _ in results},
+            {content for _, content in results},
+        )
+
+    def test_manifest_writer_rejects_repo_paths_and_existing_files(self) -> None:
+        with self.assertRaises(so.UnsafeOutputPathError) as repo_error:
+            so.write_safe_external_file(REPO_ROOT / "candidate-manifest.json", "{}")
+        self.assertEqual(repo_error.exception.code, "FORBIDDEN_REPO_WRITE")
+
+        blocked_root = Path(self._tmp.name) / "skill"
+        blocked_root.mkdir()
+        blocked_parent = blocked_root / "must-not-be-created"
+        with self.assertRaises(so.UnsafeOutputPathError):
+            so.write_safe_external_file(
+                blocked_parent / "manifest.json",
+                "{}",
+                skill_repo_root=blocked_root,
+            )
+        self.assertFalse(blocked_parent.exists())
+
+        manifest = self.out_dir / "knowledge-manifest.json"
+        so.write_safe_external_file(manifest, '{"ok": true}\n')
+        with self.assertRaises(so.UnsafeOutputPathError) as exists_error:
+            so.write_safe_external_file(manifest, '{"ok": false}\n')
+        self.assertEqual(exists_error.exception.code, "OUTPUT_ALREADY_EXISTS")
+        self.assertEqual(manifest.read_text(encoding="utf-8"), '{"ok": true}\n')
 
     def test_cli_dry_run_and_repo_block(self) -> None:
         ok_proc = subprocess.run(

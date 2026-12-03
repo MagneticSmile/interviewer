@@ -1,7 +1,21 @@
 {
-  "schema_version": "0.3.0",
+  "schema_version": "0.4.0",
   "profile_id": "prof_synthetic_luqiming",
   "network_access_available": false,
+  "knowledge_loading_record": {
+    "selector": "scripts/select_knowledge.py",
+    "selection_mode": "claims_driven",
+    "budget_max_total": 5,
+    "budget_max_chars": 18000,
+    "total_chars": 2945,
+    "selected_paths": [
+      "knowledge/autonomous-driving/e2e-planning.md",
+      "knowledge/autonomous-driving/inference-deployment.md",
+      "knowledge/autonomous-driving/open-closed-loop-eval.md",
+      "knowledge/autonomous-driving/benchmarks/nuscenes-carla.md"
+    ],
+    "skipped_count": 4
+  },
   "evidence_items": [
     {
       "evidence_id": "evd_001",
@@ -21,8 +35,8 @@
       "evidence_id": "evd_002",
       "related_claim_ids": ["clm_002", "clm_003"],
       "topic": "车载 TensorRT 延迟统计口径与闭环/护栏耦合工程基线",
-      "evidence_origin": "local_knowledge_base",
-      "verification_status": "verified",
+      "evidence_origin": "local_reference",
+      "verification_status": "local_reference_only",
       "cannot_prove_candidate_contribution": true,
       "sources": [
         {

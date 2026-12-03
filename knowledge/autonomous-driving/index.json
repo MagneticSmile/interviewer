@@ -1,65 +1,145 @@
 {
-  "schema_version": "0.3.0",
+  "schema_version": "0.4.0",
   "domain_group": "autonomous-driving",
-  "loading_policy": "on_demand_only",
-  "max_recommended_files_per_interview": 3,
-  "description": "自动驾驶端到端算法工程师技术知识索引。Research 模式步骤 7 必须先查阅本索引，仅加载命中候选人技术声明 knowledge_domains 的 1~3 个文档，禁止全量加载。",
+  "loading_policy": "on_demand_selector_required",
+  "max_recommended_files_per_interview": 5,
+  "default_budget": {
+    "max_l1": 3,
+    "max_l2": 3,
+    "max_total": 5,
+    "max_chars": 18000
+  },
+  "description": "Interviewer V0.4 Knowledge V2 索引。按技术声明与待核验缺口选择 L1/L2 文件，遵守文件数和字符预算；禁止全量加载。",
   "domains": [
     {
       "domain_id": "e2e-planning",
+      "tier": "L1",
       "title": "端到端规划模型",
       "file": "e2e-planning.md",
       "trigger_keywords": ["端到端", "E2E", "UniAD", "VAD", "Diffusion Planner", "VLA", "多模态轨迹", "Scorer", "安全护栏"],
-      "core_topics": ["多模态轨迹生成与模式坍塌", "因果混淆与惯性抄近道", "扩散采样步数与实时性", "端到端与规则安全护栏耦合"]
+      "core_topics": ["多模态轨迹生成与模式坍塌", "因果混淆与惯性抄近道", "扩散采样步数与实时性", "端到端与规则安全护栏耦合"],
+      "role_affinity": ["规划", "端到端", "算法"],
+      "source_ids": ["src_uniad", "src_vad"]
     },
     {
       "domain_id": "bev-transformer",
+      "tier": "L1",
       "title": "BEV 与 Transformer",
       "file": "bev-transformer.md",
       "trigger_keywords": ["BEV", "BEVFormer", "Sparse4D", "LSS", "Transformer", "Cross-Attention", "Deformable", "时序融合", "Instance Bank"],
-      "core_topics": ["视图转换与深度估计误差", "时序对齐与自车位姿补偿", "稠密 BEV vs 稀疏 Query 权衡", "相机标定漂移与长尾遮挡恢复"]
+      "core_topics": ["视图转换与深度估计误差", "时序对齐与自车位姿补偿", "稠密 BEV vs 稀疏 Query 权衡", "相机标定漂移与长尾遮挡恢复"],
+      "role_affinity": ["感知", "BEV", "检测"],
+      "source_ids": ["src_bevformer", "src_petr", "src_sparse4d"]
     },
     {
       "domain_id": "prediction-planning",
+      "tier": "L1",
       "title": "轨迹预测与规划",
       "file": "prediction-planning.md",
       "trigger_keywords": ["轨迹预测", "意图预测", "Cut-in", "交互博弈", "iLQR", "ALM", "QP", "Lattice", "SDF", "动力学约束"],
-      "core_topics": ["自车与他车联合交互建模", "非凸避障约束与 ALM/iLQR 收敛", "曲率/加加速度平滑与舒适性", "降级接管与防高频抖动"]
+      "core_topics": ["自车与他车联合交互建模", "非凸避障约束与 ALM/iLQR 收敛", "曲率/加加速度平滑与舒适性", "降级接管与防高频抖动"],
+      "role_affinity": ["规划", "控制"],
+      "source_ids": ["src_carla"]
     },
     {
       "domain_id": "data-training",
+      "tier": "L1",
       "title": "数据处理与训练",
       "file": "data-training.md",
       "trigger_keywords": ["数据挖掘", "困难样本", "影子模式", "长尾", "OHEM", "Focal Loss", "协变量偏移", "DAgger", "闭环微调"],
-      "core_topics": ["困难样本挖掘与训练配比防偏移", "极端类别不平衡与标签噪声", "模仿学习协变量偏移缓解", "自动标注质量与数据回流闭环"]
+      "core_topics": ["困难样本挖掘与训练配比防偏移", "极端类别不平衡与标签噪声", "模仿学习协变量偏移缓解", "自动标注质量与数据回流闭环"],
+      "role_affinity": ["训练", "数据"],
+      "source_ids": ["src_focal_loss", "src_ohem", "src_dagger"]
     },
     {
       "domain_id": "experiment-ablation",
+      "tier": "L1",
       "title": "实验设计与消融",
       "file": "experiment-ablation.md",
       "trigger_keywords": ["消融", "ablation", "基线", "baseline", "对比实验", "超参数", "多目标权衡", "回归分析"],
-      "core_topics": ["同口径公平基线与变量控制", "时空数据泄露排查", "多指标权衡与负向回归定位", "统计显著性与长尾分桶评估"]
+      "core_topics": ["同口径公平基线与变量控制", "时空数据泄露排查", "多指标权衡与负向回归定位", "统计显著性与长尾分桶评估"],
+      "role_affinity": ["实验", "评测"],
+      "source_ids": ["src_nuscenes", "src_navsim"]
     },
     {
       "domain_id": "open-closed-loop-eval",
+      "tier": "L1",
       "title": "开环与闭环评估",
       "file": "open-closed-loop-eval.md",
       "trigger_keywords": ["开环", "闭环", "L2", "ADE", "FDE", "碰撞率", "MPI", "NAVSIM", "CARLA", "仿真评测"],
-      "core_topics": ["开环 L2 与闭环安全指标背离机制", "仿真器响应真实性与他车反应模型", "实车接管里程 MPI 口径一致性", "安全/舒适/效率综合评分设计"]
+      "core_topics": ["开环 L2 与闭环安全指标背离机制", "仿真器响应真实性与他车反应模型", "实车接管里程 MPI 口径一致性", "安全/舒适/效率综合评分设计"],
+      "role_affinity": ["规划", "评测", "仿真"],
+      "source_ids": ["src_navsim", "src_carla", "src_nuscenes"]
     },
     {
       "domain_id": "inference-deployment",
+      "tier": "L1",
       "title": "推理部署",
       "file": "inference-deployment.md",
       "trigger_keywords": ["Orin", "TensorRT", "ONNX", "INT8", "FP16", "量化", "算子融合", "延迟", "显存", "实车部署"],
-      "core_topics": ["端到端耗时统计口径（含前后处理）", "INT8 量化敏感层与 FP16 混合精度回退", "注意力与采样算子 TensorRT 优化", "多线程流水线与显存/帧率预算"]
+      "core_topics": ["端到端耗时统计口径（含前后处理）", "INT8 量化敏感层与 FP16 混合精度回退", "注意力与采样算子 TensorRT 优化", "多线程流水线与显存/帧率预算"],
+      "role_affinity": ["部署", "工程"],
+      "source_ids": []
     },
     {
       "domain_id": "python-pytorch-coding",
+      "tier": "L1",
       "title": "Python 与 PyTorch 编程",
       "file": "python-pytorch-coding.md",
       "trigger_keywords": ["Python", "PyTorch", "动态规划", "贪心", "Loss", "向量化", "NumPy", "算法题"],
-      "core_topics": ["向量化与数值稳定性", "自定义 Loss 与反向传播边界", "自动驾驶场景化 DP/贪心建模", "边界条件与时间空间复杂度优化"]
+      "core_topics": ["向量化与数值稳定性", "自定义 Loss 与反向传播边界", "自动驾驶场景化 DP/贪心建模", "边界条件与时间空间复杂度优化"],
+      "role_affinity": ["算法", "编程"],
+      "source_ids": ["src_focal_loss"]
+    },
+    {
+      "domain_id": "training-systems",
+      "tier": "L1",
+      "title": "训练系统与数据工程",
+      "file": "training-systems.md",
+      "trigger_keywords": ["分布式训练", "训练吞吐", "数据版本", "训练流水线", "复现", "checkpoint"],
+      "core_topics": ["实验可复现性", "数据快照与版本追踪", "训练吞吐与通信瓶颈"],
+      "role_affinity": ["训练", "系统"],
+      "source_ids": []
+    },
+    {
+      "domain_id": "learning-objectives",
+      "tier": "L1",
+      "title": "学习目标与损失设计",
+      "file": "learning-objectives.md",
+      "trigger_keywords": ["损失函数", "loss", "Focal Loss", "OHEM", "多任务学习", "梯度冲突"],
+      "core_topics": ["目标量纲与归一化", "多任务损失权衡", "标签噪声与类别不平衡"],
+      "role_affinity": ["训练", "算法"],
+      "source_ids": ["src_focal_loss", "src_ohem"]
+    },
+    {
+      "domain_id": "imitation-learning",
+      "tier": "L1",
+      "title": "模仿学习与闭环数据",
+      "file": "imitation-learning.md",
+      "trigger_keywords": ["模仿学习", "DAgger", "协变量偏移", "行为克隆", "专家回标", "闭环回流"],
+      "core_topics": ["行为克隆分布偏移", "策略诱导数据采集", "独立闭环评测"],
+      "role_affinity": ["规划", "训练"],
+      "source_ids": ["src_dagger"]
+    },
+    {
+      "domain_id": "generative-planning",
+      "tier": "L1",
+      "title": "生成式规划与扩散采样",
+      "file": "generative-planning.md",
+      "trigger_keywords": ["DiffusionDrive", "扩散规划", "DDIM", "DPM-Solver", "截断采样", "生成式规划"],
+      "core_topics": ["条件轨迹生成", "扩散采样器与步数", "候选轨迹多样性与实时性"],
+      "role_affinity": ["规划", "生成模型"],
+      "source_ids": ["src_diffusiondrive", "src_ddim", "src_dpm_solver"]
     }
+  ],
+  "cards": [
+    {"card_id": "model_uniad", "tier": "L2", "card_type": "model", "title": "UniAD", "file": "models/uniad.md", "domain_ids": ["e2e-planning"], "trigger_keywords": ["UniAD"], "source_ids": ["src_uniad"]},
+    {"card_id": "model_vad", "tier": "L2", "card_type": "model", "title": "VAD", "file": "models/vad.md", "domain_ids": ["e2e-planning"], "trigger_keywords": ["VAD"], "source_ids": ["src_vad"]},
+    {"card_id": "model_diffusiondrive", "tier": "L2", "card_type": "model", "title": "DiffusionDrive", "file": "models/diffusiondrive.md", "domain_ids": ["generative-planning", "e2e-planning"], "trigger_keywords": ["DiffusionDrive", "截断扩散", "少步采样"], "source_ids": ["src_diffusiondrive", "src_ddim", "src_dpm_solver"]},
+    {"card_id": "model_bevformer", "tier": "L2", "card_type": "model", "title": "BEVFormer", "file": "models/bevformer.md", "domain_ids": ["bev-transformer"], "trigger_keywords": ["BEVFormer"], "source_ids": ["src_bevformer"]},
+    {"card_id": "model_petr", "tier": "L2", "card_type": "model", "title": "PETR", "file": "models/petr.md", "domain_ids": ["bev-transformer"], "trigger_keywords": ["PETR", "3D 位置编码"], "source_ids": ["src_petr"]},
+    {"card_id": "model_sparse4d", "tier": "L2", "card_type": "model", "title": "Sparse4D", "file": "models/sparse4d.md", "domain_ids": ["bev-transformer"], "trigger_keywords": ["Sparse4D", "Instance Bank"], "source_ids": ["src_sparse4d"]},
+    {"card_id": "bench_navsim", "tier": "L2", "card_type": "benchmark", "title": "NAVSIM", "file": "benchmarks/navsim.md", "domain_ids": ["open-closed-loop-eval", "experiment-ablation"], "trigger_keywords": ["NAVSIM", "PDMS", "非反应式"], "source_ids": ["src_navsim"]},
+    {"card_id": "bench_nuscenes_carla", "tier": "L2", "card_type": "benchmark", "title": "nuScenes 与 CARLA", "file": "benchmarks/nuscenes-carla.md", "domain_ids": ["open-closed-loop-eval", "experiment-ablation"], "trigger_keywords": ["nuScenes", "CARLA", "闭环仿真"], "source_ids": ["src_nuscenes", "src_carla"]}
   ]
 }

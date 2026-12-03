@@ -1,0 +1,132 @@
+{
+  "schema_version": "0.4.0",
+  "verified_date": "2026-12-03",
+  "sources": [
+    {
+      "source_id": "src_uniad",
+      "title": "Planning-oriented Autonomous Driving",
+      "url": "https://arxiv.org/abs/2212.10156",
+      "published_date": "2022-12-20",
+      "version": "arXiv v2 (2023-03-23)",
+      "verified_date": "2026-12-03",
+      "scope": ["unified perception and planning"]
+    },
+    {
+      "source_id": "src_vad",
+      "title": "VAD: Vectorized Scene Representation for Efficient Autonomous Driving",
+      "url": "https://arxiv.org/abs/2303.12077",
+      "published_date": "2023-03-21",
+      "version": "arXiv v3 (2023-08-24)",
+      "verified_date": "2026-12-03",
+      "scope": ["vectorized scene representation", "planning"]
+    },
+    {
+      "source_id": "src_bevformer",
+      "title": "BEVFormer: Learning Bird's-Eye-View Representation from Multi-Camera Images via Spatiotemporal Transformers",
+      "url": "https://arxiv.org/abs/2203.17270",
+      "published_date": "2022-03-31",
+      "version": "arXiv v2 (2022-07-13)",
+      "verified_date": "2026-12-03",
+      "scope": ["multi-camera BEV", "spatiotemporal transformers"]
+    },
+    {
+      "source_id": "src_petr",
+      "title": "PETR: Position Embedding Transformation for Multi-View 3D Object Detection",
+      "url": "https://arxiv.org/abs/2203.05625",
+      "published_date": "2022-03-10",
+      "version": "arXiv v3 (2022-07-19)",
+      "verified_date": "2026-12-03",
+      "scope": ["3D position encoding", "multi-view detection"]
+    },
+    {
+      "source_id": "src_sparse4d",
+      "title": "Sparse4D: Multi-view 3D Object Detection with Sparse Spatial-Temporal Fusion",
+      "url": "https://arxiv.org/abs/2211.10581",
+      "published_date": "2022-11-19",
+      "version": "arXiv v2 (2023-02-10)",
+      "verified_date": "2026-12-03",
+      "scope": ["sparse spatial-temporal fusion", "3D detection"]
+    },
+    {
+      "source_id": "src_navsim",
+      "title": "NAVSIM: Data-Driven Non-Reactive Autonomous Vehicle Simulation and Benchmarking",
+      "url": "https://arxiv.org/abs/2406.15349",
+      "published_date": "2024-06-21",
+      "version": "arXiv v2 (2024-10-31)",
+      "verified_date": "2026-12-03",
+      "scope": ["non-reactive simulation", "benchmarking"]
+    },
+    {
+      "source_id": "src_nuscenes",
+      "title": "nuScenes: A multimodal dataset for autonomous driving",
+      "url": "https://arxiv.org/abs/1903.11027",
+      "published_date": "2019-03-26",
+      "version": "arXiv v5 (2020-05-05)",
+      "verified_date": "2026-12-03",
+      "scope": ["multimodal dataset", "evaluation"]
+    },
+    {
+      "source_id": "src_carla",
+      "title": "CARLA: An Open Urban Driving Simulator",
+      "url": "https://arxiv.org/abs/1711.03938",
+      "published_date": "2017-11-10",
+      "version": "arXiv v1",
+      "verified_date": "2026-12-03",
+      "scope": ["interactive driving simulation"]
+    },
+    {
+      "source_id": "src_dagger",
+      "title": "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning",
+      "url": "https://arxiv.org/abs/1011.0686",
+      "published_date": "2010-11-02",
+      "version": "arXiv v3 (2011-03-16)",
+      "verified_date": "2026-12-03",
+      "scope": ["DAgger", "imitation learning"]
+    },
+    {
+      "source_id": "src_focal_loss",
+      "title": "Focal Loss for Dense Object Detection",
+      "url": "https://arxiv.org/abs/1708.02002",
+      "published_date": "2017-08-07",
+      "version": "arXiv v2 (2018-02-07)",
+      "verified_date": "2026-12-03",
+      "scope": ["class imbalance", "focal loss"]
+    },
+    {
+      "source_id": "src_ohem",
+      "title": "Training Region-based Object Detectors with Online Hard Example Mining",
+      "url": "https://arxiv.org/abs/1604.03540",
+      "published_date": "2016-04-12",
+      "version": "arXiv v1",
+      "verified_date": "2026-12-03",
+      "scope": ["hard example mining"]
+    },
+    {
+      "source_id": "src_diffusiondrive",
+      "title": "DiffusionDrive: Truncated Diffusion Model for End-to-End Autonomous Driving",
+      "url": "https://arxiv.org/abs/2411.15139",
+      "published_date": "2024-11-22",
+      "version": "arXiv v3 (2025-04-10)",
+      "verified_date": "2026-12-03",
+      "scope": ["truncated diffusion", "end-to-end driving"]
+    },
+    {
+      "source_id": "src_dpm_solver",
+      "title": "DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps",
+      "url": "https://arxiv.org/abs/2206.00927",
+      "published_date": "2022-06-02",
+      "version": "arXiv v3 (2022-10-13)",
+      "verified_date": "2026-12-03",
+      "scope": ["diffusion sampling"]
+    },
+    {
+      "source_id": "src_ddim",
+      "title": "Denoising Diffusion Implicit Models",
+      "url": "https://arxiv.org/abs/2010.02502",
+      "published_date": "2020-10-06",
+      "version": "arXiv v4 (2022-10-05)",
+      "verified_date": "2026-12-03",
+      "scope": ["DDIM", "diffusion sampling"]
+    }
+  ]
+}

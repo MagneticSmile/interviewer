@@ -154,7 +154,7 @@ def render_research_markdown(
         )
     lines.append(
         "- 可信度边界声明：读取本地知识库仅属 `local_reference`，绝不自动等同于 `source_verified`；"
-        "所有外部/本地技术资料仅提供行业基线，**不能证明候选人的个人贡献**。"
+        "所有外部/本地技术资料仅提供行业基线，**不能用于证明候选人的个人贡献**。"
     )
     lines.append("")
     for ev in evidence_doc["evidence_items"]:
@@ -245,9 +245,12 @@ def render_research_markdown(
     lines.append("")
     lines.append("测试设计与独立性说明：")
     lines.append(f"- 测试来源：{harness_label}")
+    lines.append(f"- 参考答案验证状态：{test_design['verification_status']}")
     lines.append(
         f"- 需人工/独立复核：{'是（同模型自生成断言不单独证明参考答案正确）' if test_design['independent_review_required'] else '否'}"
     )
+    if test_design["verification_status"] == "SKIPPED_UNVERIFIED_NO_ISOLATION":
+        lines.append("- 代码未执行：当前环境不提供可信 OS 级隔离，参考答案与测试断言均未验证。")
     for tc in test_design["test_cases_summary"]:
         lines.append(f"- 测试覆盖：{tc}")
     lines.append("")

@@ -1,4 +1,4 @@
-# interviewer
+# interviewer V0.4.0
 
 ## 项目定位
 
@@ -6,7 +6,7 @@
 
 核心分工：
 - **LLM（宿主 Agent）**：负责语义画像、技术声明提炼、按需资料研究与深度追问设计。
-- **Python 脚本**：负责确定性简历解析、安全校验、Schema 与引用链验证、代码题沙箱自测、报告渲染与防仓库泄漏写入（核心零第三方运行时依赖）。
+- **Python 脚本**：负责确定性简历解析、Schema 与证据链校验、Knowledge V2 按需选择、报告渲染及仓库外安全写入（核心零第三方运行时依赖）。没有可信 OS 级隔离时，代码题参考答案默认不执行并标记未验证。
 - **JSON Schema**：定义模块间严格数据契约，强制链路 `Resume Block → Project → Claim → Research Evidence → Interview Question`。
 
 ## 目录结构
@@ -19,7 +19,8 @@
 ├── scripts/
 │   ├── extract_resume.py            # DOCX/DOC 溯源提取（Expat 安全防御 + 可恢复降级）
 │   ├── safe_output.py               # 安全路径校验、防仓库写入与原子写文件
-│   ├── validate_artifacts.py        # 5 份 Schema、引用完整性、离线诚实性与代码答案执行校验
+│   ├── validate_artifacts.py        # 5 份 Schema、跨文档证据、知识可信度与时间预算校验
+│   ├── restricted_exec.py           # 无可信隔离后端时显式跳过代码执行
 │   ├── render_report.py             # Research 产物确定性 Markdown 渲染器
 │   └── select_knowledge.py          # 领域知识按需选择器（每次仅加载 1~3 个模块）
 ├── schemas/
@@ -29,7 +30,7 @@
 │   ├── research-evidence.schema.json
 │   └── question.schema.json
 ├── references/                      # Research 模式按需加载的方法论文档（6 份）
-├── knowledge/autonomous-driving/    # 自动驾驶 8 大领域知识索引与按需模块
+├── knowledge/autonomous-driving/    # 12 个 L1 领域、8 个 L2 卡片与来源注册表
 ├── evals/                           # 合成研究案例、对抗/虚构用例与可重复评估运行器
 ├── tests/                           # 单元测试、安全测试、降级测试与 Schema 校验测试
 └── .github/workflows/ci.yml         # Python 3.10 / 3.11 / 3.12 自动化 CI
@@ -69,7 +70,7 @@ pip install -e ".[dev]"   # pytest 与 jsonschema（开发辅助）
 python3 scripts/extract_resume.py /path/to/resume.docx
 python3 scripts/extract_resume.py /path/to/resume.docx --format json
 
-# 校验 5 份 Research JSON 产物并沙箱执行代码题参考答案
+# 校验 5 份 Research JSON 产物；代码执行请求在无可信隔离环境时会标记未验证
 python3 scripts/validate_artifacts.py --bundle-dir evals/cases/synthetic_e2e_candidate --execute-coding-answer
 
 # 渲染 Research 报告并安全写入仓库外目录
@@ -89,7 +90,7 @@ python3 scripts/safe_output.py --output-dir /tmp/reports --candidate-name 林晓
 
 | 处理层 | 运行位置 | 数据与隐私边界 |
 | :--- | :--- | :--- |
-| 本地脚本层（`scripts/*.py`） | 本机离线 | 零网络请求；`safe_output.py` 强制禁止向 Skill 仓库写入候选人报告；`.gitignore` 屏蔽简历与报告文件。 |
+| 本地脚本层（`scripts/*.py`） | 本机离线 | 零网络请求；候选人中间产物、Manifest 和报告禁止写入 Skill 仓库；安全写入拒绝覆盖并发目标。 |
 | 宿主模型层（Host LLM） | 当前宿主 Agent 会话 | 简历正文会进入宿主模型上下文，受宿主平台隐私策略约束；如需更严格脱敏，请先脱敏后输入。 |
 | 外部技术检索（可选） | 宿主联网工具 | **严禁发送任何 PII、候选人姓名或简历原句**，仅允许检索脱敏后的通用技术概念/论文/算法名；无联网能力时必须如实标为 `unverified_offline`。 |
 
@@ -113,3 +114,4 @@ python3 evals/run_evals.py
 - 不支持纯图片/扫描件简历 OCR（会触发 `EMPTY_CONTENT` 或 `VERY_SHORT_CONTENT` 告警）。
 - 加密/带密码 Word 文档无法直接解析。
 - 宿主 LLM 行为评估用例（虚构经历拒编、提示词注入对抗）已在 `evals/cases/` 提供可重复评估规范，但无法在无宿主 LLM 探针的纯本地/CI 环境中自动执行，需接入真实宿主模型后运行。
+- 代码题参考答案与测试断言不是沙箱；本版本没有可信 OS 隔离后端，确定性评估不会执行这些代码，验证状态保持为未验证。

@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from safe_output import UnsafeOutputPathError, write_safe_external_file
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 KNOWLEDGE_DIR = REPO_ROOT / "knowledge" / "autonomous-driving"
 INDEX_PATH = KNOWLEDGE_DIR / "index.json"
@@ -386,7 +388,7 @@ def select_knowledge_from_claims(
                 }
             )
             return
-        if total_files > 0 and budget["max_chars"] > 0 and (total_chars + item["char_count"] > budget["max_chars"]):
+        if total_chars + item["char_count"] > budget["max_chars"]:
             skipped.append(
                 {
                     "id": item["id"],
@@ -541,7 +543,17 @@ def main(argv: list[str] | None = None) -> int:
 
     rendered = json.dumps(payload, ensure_ascii=False, indent=2)
     if args.output_manifest:
-        Path(args.output_manifest).write_text(rendered + "\n", encoding="utf-8")
+        try:
+            write_safe_external_file(args.output_manifest, rendered + "\n")
+        except UnsafeOutputPathError as exc:
+            print(
+                json.dumps(
+                    {"ok": False, "error": {"code": exc.code, "message": exc.message}},
+                    ensure_ascii=False,
+                ),
+                file=sys.stderr,
+            )
+            return 2
     print(rendered)
     return 0
 

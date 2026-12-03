@@ -16,7 +16,7 @@ Validates:
    - Questions referencing unverified_offline evidence must set uses_unverified_research = true.
 5. Fairness & non-decision invariants:
    - Flags protected personal attribute terms in questions or automated hire/reject verdicts.
-6. Optional isolated subprocess execution of coding_assessment.reference_solution_python + test_harness_python.
+6. Code-answer execution status; execution is skipped without trusted OS isolation.
 
 Usage:
     python3 scripts/validate_artifacts.py --bundle-dir evals/cases/synthetic_e2e_candidate --execute-coding-answer
@@ -26,16 +26,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS_DIR = REPO_ROOT / "schemas"
+KNOWLEDGE_DIR = REPO_ROOT / "knowledge" / "autonomous-driving"
+REGISTRY_PATH = KNOWLEDGE_DIR / "sources" / "registry.json"
+
+from restricted_exec import verify_reference_answer
 
 SCHEMA_FILES = {
     "extraction": SCHEMAS_DIR / "extraction.schema.json",
@@ -233,11 +234,13 @@ def validate_research_bundle(
             errors.append(f"[integrity] profile.summary references missing block_id: {bid}")
 
     project_ids: set[str] = set()
+    project_blocks: dict[str, set[str]] = {}
     for proj in profile["projects"]:
         pid = proj["project_id"]
         if pid in project_ids:
             errors.append(f"[integrity] duplicate project_id: {pid}")
         project_ids.add(pid)
+        project_blocks[pid] = set(proj["source_block_ids"])
         for bid in proj["source_block_ids"]:
             if bid not in block_map:
                 errors.append(f"[integrity] project {pid} references missing block_id: {bid}")
@@ -266,6 +269,11 @@ def validate_research_bundle(
 
         if claim["project_id"] not in project_ids:
             errors.append(f"[integrity] claim {cid} references unknown project_id: {claim['project_id']}")
+        elif not set(claim["source_block_ids"]).issubset(project_blocks[claim["project_id"]]):
+            errors.append(
+                f"[integrity] claim {cid} references source blocks outside project "
+                f"{claim['project_id']}"
+            )
 
         referenced_texts: list[str] = []
         for bid in claim["source_block_ids"]:
@@ -282,6 +290,13 @@ def validate_research_bundle(
                     f"[grounding] claim {cid} source_quote is not grounded in referenced blocks "
                     f"{claim['source_block_ids']}: {claim['source_quote']!r}"
                 )
+            for metric in claim["reported_metrics"]:
+                value = _normalize_whitespace(metric["value"])
+                if value and value not in combined:
+                    errors.append(
+                        f"[grounding] claim {cid} reported metric value {metric['value']!r} "
+                        f"is not grounded in referenced blocks {claim['source_block_ids']}"
+                    )
 
     # 6. Research Evidence -> Claim integrity + offline honesty & contribution boundary
     network_available = bool(evidence_doc["network_access_available"])
@@ -323,8 +338,123 @@ def validate_research_bundle(
                         f"[offline-honesty] unverified_offline evidence {eid} must not fabricate external URLs"
                     )
 
+    # 6a. Knowledge credibility and selected-file provenance.
+    registry_by_id: dict[str, dict[str, Any]] = {}
+    if not REGISTRY_PATH.is_file():
+        errors.append(f"[knowledge-trust] missing source registry: {REGISTRY_PATH}")
+    else:
+        try:
+            registry_doc = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            errors.append(f"[knowledge-trust] cannot read source registry: {exc}")
+            registry_doc = {}
+        if not isinstance(registry_doc, dict):
+            errors.append("[knowledge-trust] source registry root must be an object")
+            registry_doc = {}
+        if registry_doc.get("schema_version") != "0.4.0":
+            errors.append("[knowledge-trust] source registry schema_version must be 0.4.0")
+        for item in registry_doc.get("sources", []):
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get("source_id"), str)
+                or not isinstance(item.get("url"), str)
+            ):
+                errors.append("[knowledge-trust] source registry contains an invalid entry")
+                continue
+            sid = item["source_id"]
+            if sid in registry_by_id:
+                errors.append(f"[knowledge-trust] duplicate source_id in registry: {sid}")
+            registry_by_id[sid] = item
+
+    for ev in evidence_doc["evidence_items"]:
+        eid = ev["evidence_id"]
+        origin = ev["evidence_origin"]
+        status = ev["verification_status"]
+        if origin == "local_reference" and status != "local_reference_only":
+            errors.append(
+                f"[knowledge-trust] evidence {eid} is local_reference "
+                f"but has verification_status={status!r}"
+            )
+        if origin == "local_reference" and not any(
+            src["source_type"] == "local_knowledge_base" for src in ev["sources"]
+        ):
+            errors.append(
+                f"[knowledge-trust] local_reference evidence {eid} must cite a local knowledge file"
+            )
+        if origin == "source_verified":
+            if not network_available or status not in {"source_verified", "partially_verified"}:
+                errors.append(
+                    f"[knowledge-trust] evidence {eid} claims source_verified without "
+                    "network access and matching verification_status"
+                )
+            if not any(
+                URL_PATTERN.match(src["reference"])
+                and src.get("source_id") in registry_by_id
+                and src["reference"] == registry_by_id[src["source_id"]]["url"]
+                for src in ev["sources"]
+            ):
+                errors.append(
+                    f"[knowledge-trust] evidence {eid} needs an HTTPS citation "
+                    "with a source_id in the registry"
+                )
+        if origin == "unverified_no_network" and (
+            network_available or status != "unverified_offline"
+        ):
+            errors.append(
+                f"[knowledge-trust] evidence {eid} must remain unverified_offline "
+                "when no network source was verified"
+            )
+
+        for src in ev["sources"]:
+            source_id = src.get("source_id")
+            if source_id and source_id not in registry_by_id:
+                errors.append(
+                    f"[knowledge-trust] evidence {eid} cites unknown source_id: {source_id}"
+                )
+            elif source_id and src["reference"] != registry_by_id[source_id]["url"]:
+                errors.append(
+                    f"[knowledge-trust] evidence {eid} source_id {source_id} "
+                    "does not match its registry URL"
+                )
+            if src["source_type"] == "local_knowledge_base":
+                knowledge_path = (REPO_ROOT / src["reference"]).resolve()
+                if (
+                    not knowledge_path.is_relative_to(KNOWLEDGE_DIR.resolve())
+                    or not knowledge_path.is_file()
+                ):
+                    errors.append(
+                        f"[knowledge-trust] evidence {eid} has invalid local knowledge reference: "
+                        f"{src['reference']}"
+                    )
+
+    loading_record = evidence_doc.get("knowledge_loading_record")
+    if loading_record:
+        selected_paths = loading_record["selected_paths"]
+        if len(selected_paths) > loading_record["budget_max_total"]:
+            errors.append("[knowledge-trust] knowledge_loading_record exceeds budget_max_total")
+        if len(set(selected_paths)) != len(selected_paths):
+            errors.append("[knowledge-trust] knowledge_loading_record contains duplicate paths")
+        for rel_path in selected_paths:
+            resolved = (REPO_ROOT / rel_path).resolve()
+            if not resolved.is_relative_to(KNOWLEDGE_DIR.resolve()) or not resolved.is_file():
+                errors.append(f"[knowledge-trust] selected knowledge path is invalid: {rel_path}")
+        actual_chars = 0
+        for rel_path in selected_paths:
+            resolved = (REPO_ROOT / rel_path).resolve()
+            if resolved.is_relative_to(KNOWLEDGE_DIR.resolve()) and resolved.is_file():
+                actual_chars += len(resolved.read_text(encoding="utf-8"))
+        if loading_record.get("total_chars") != actual_chars:
+            errors.append(
+                f"[knowledge-trust] knowledge_loading_record total_chars "
+                f"{loading_record.get('total_chars')} != selected file total {actual_chars}"
+            )
+        max_chars = loading_record.get("budget_max_chars")
+        if max_chars is not None and actual_chars > max_chars:
+            errors.append("[knowledge-trust] knowledge_loading_record exceeds budget_max_chars")
+
     # 7. Questions -> Project, Claim, Block, Evidence integrity + fairness/non-decision guards
     question_ids: set[str] = set()
+    claim_project_map = {cid: claim["project_id"] for cid, claim in claim_map.items()}
     for q in questions_doc["project_questions"]:
         qid = q["question_id"]
         if qid in question_ids:
@@ -337,6 +467,11 @@ def validate_research_bundle(
         for cid in q["target_claim_ids"]:
             if cid not in claim_map:
                 errors.append(f"[integrity] question {qid} references unknown target_claim_id: {cid}")
+            elif claim_project_map[cid] != q["project_id"]:
+                errors.append(
+                    f"[integrity] question {qid} project_id {q['project_id']} does not match "
+                    f"target claim {cid} project_id {claim_project_map[cid]}"
+                )
 
         for bid in q["source_block_ids"]:
             if bid not in block_map:
@@ -346,14 +481,41 @@ def validate_research_bundle(
         for eid in q["evidence_ids"]:
             if eid not in evidence_map:
                 errors.append(f"[integrity] question {qid} references unknown evidence_id: {eid}")
-            elif evidence_map[eid]["verification_status"] == "unverified_offline":
-                has_unverified_ev = True
+            else:
+                evidence = evidence_map[eid]
+                if not set(q["target_claim_ids"]).intersection(evidence["related_claim_ids"]):
+                    errors.append(
+                        f"[integrity] question {qid} references evidence {eid} unrelated to its target claims"
+                    )
+                if evidence["verification_status"] == "unverified_offline":
+                    has_unverified_ev = True
 
         if has_unverified_ev and not q["uses_unverified_research"]:
             errors.append(
                 f"[offline-honesty] question {qid} references unverified_offline evidence "
                 "but sets uses_unverified_research=false"
             )
+
+        source_texts = [
+            _block_text(block_map[bid])
+            for bid in q["source_block_ids"]
+            if bid in block_map
+        ]
+        if source_texts:
+            excerpt = _normalize_whitespace(q["source_excerpt"])
+            source_text = _normalize_whitespace(" ".join(source_texts))
+            if excerpt not in source_text:
+                errors.append(
+                    f"[grounding] question {qid} source_excerpt is not grounded in "
+                    f"referenced blocks {q['source_block_ids']}: {q['source_excerpt']!r}"
+                )
+        for cid in q["target_claim_ids"]:
+            if cid in claim_map and not set(q["source_block_ids"]).intersection(
+                claim_map[cid]["source_block_ids"]
+            ):
+                errors.append(
+                    f"[integrity] question {qid} source blocks do not overlap target claim {cid}"
+                )
 
         # Fairness & non-decision check on question text and reference points
         text_to_scan = " ".join(
@@ -367,6 +529,8 @@ def validate_research_bundle(
                 errors.append(f"[policy] question {qid} contains automated hire/reject verdict language")
 
     coding = questions_doc["coding_assessment"]
+    if coding["question_id"] in question_ids:
+        errors.append(f"[integrity] duplicate question_id: {coding['question_id']}")
     question_ids.add(coding["question_id"])
     for pid in coding["related_project_ids"]:
         if pid not in project_ids:
@@ -374,55 +538,65 @@ def validate_research_bundle(
     for cid in coding["related_claim_ids"]:
         if cid not in claim_map:
             errors.append(f"[integrity] coding_assessment references unknown claim_id: {cid}")
+        elif claim_project_map[cid] not in coding["related_project_ids"]:
+            errors.append(
+                f"[integrity] coding_assessment project list omits project for claim {cid}"
+            )
+
+    test_design = coding["test_design"]
+    if (
+        test_design["harness_origin"] == "same_model_generated"
+        and not test_design["independent_review_required"]
+    ):
+        errors.append(
+            "[coding-test] same_model_generated harness requires independent_review_required=true"
+        )
+    if test_design["verification_status"] != "SKIPPED_UNVERIFIED_NO_ISOLATION":
+        errors.append(
+            "[coding-test] reference-answer test status must remain "
+            "SKIPPED_UNVERIFIED_NO_ISOLATION without trusted OS isolation"
+        )
 
     for cov in questions_doc["competency_coverage"]:
         for qid in cov["covered_question_ids"]:
             if qid not in question_ids:
                 errors.append(f"[integrity] competency_coverage references unknown question_id: {qid}")
 
+    allocation = questions_doc["time_budget_allocation"]
+    allocation_parts = (
+        allocation["intro_minutes"],
+        allocation["project_qa_minutes"],
+        allocation["coding_minutes"],
+        allocation["candidate_qa_minutes"],
+    )
+    if sum(allocation_parts) != allocation["total_minutes"]:
+        errors.append("[time-budget] time budget components do not sum to total_minutes")
+    if allocation["total_minutes"] != questions_doc["interview_duration_minutes"]:
+        errors.append(
+            "[time-budget] allocation total_minutes does not match interview_duration_minutes"
+        )
+    project_question_minutes = sum(
+        question["estimated_minutes"] for question in questions_doc["project_questions"]
+    )
+    if project_question_minutes > allocation["project_qa_minutes"]:
+        errors.append(
+            f"[time-budget] project question estimates ({project_question_minutes}) exceed "
+            f"project_qa_minutes ({allocation['project_qa_minutes']})"
+        )
+    if coding["estimated_minutes"] > allocation["coding_minutes"]:
+        errors.append(
+            f"[time-budget] coding estimate ({coding['estimated_minutes']}) exceeds "
+            f"coding_minutes ({allocation['coding_minutes']})"
+        )
+
     return errors
 
 
 def execute_coding_reference_answer(
     coding_assessment: dict[str, Any],
-    timeout_seconds: int = 10,
-) -> tuple[bool, str]:
-    """Execute coding_assessment reference solution + test harness in an isolated subprocess."""
-    solution_code = str(coding_assessment.get("reference_solution_python", ""))
-    harness_code = str(coding_assessment.get("test_harness_python", ""))
-    combined = f"{solution_code}\n\n# --- Deterministic Verification Harness ---\n{harness_code}\n"
-
-    with tempfile.TemporaryDirectory(prefix="interviewer_code_eval_") as tmp_dir:
-        script_file = Path(tmp_dir) / "verify_solution.py"
-        script_file.write_text(combined, encoding="utf-8")
-
-        safe_env = {
-            "PATH": os.environ.get("PATH", ""),
-            "PYTHONNOUSERSITE": "1",
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "HOME": tmp_dir,
-            "TMPDIR": tmp_dir,
-        }
-        try:
-            proc = subprocess.run(
-                [sys.executable, "-I", str(script_file)],
-                cwd=tmp_dir,
-                env=safe_env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_seconds,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return False, f"Reference solution execution timed out after {timeout_seconds}s"
-        except OSError as exc:
-            return False, f"Failed to execute reference solution subprocess: {exc}"
-
-        if proc.returncode != 0:
-            msg = (proc.stderr or proc.stdout or "").strip()
-            return False, f"Reference solution failed (exit {proc.returncode}): {msg}"
-
-        return True, (proc.stdout or "OK").strip()
+) -> dict[str, Any]:
+    """Keep the answer unverified unless a trusted OS isolation backend is available."""
+    return verify_reference_answer(coding_assessment)
 
 
 def load_bundle_from_dir(bundle_dir: Path) -> dict[str, dict[str, Any]]:
@@ -445,13 +619,13 @@ def load_bundle_from_dir(bundle_dir: Path) -> dict[str, dict[str, Any]]:
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="validate_artifacts.py",
-        description="校验 Interviewer V0.3 研究产物的 Schema 合规性、溯源完整性与代码参考答案可执行性。",
+        description="校验 Interviewer V0.4 产物的 Schema、证据关联、可信度与时间预算。",
     )
     parser.add_argument("--bundle-dir", required=True, help="包含 5 个 JSON 产物文件的目录")
     parser.add_argument(
         "--execute-coding-answer",
         action="store_true",
-        help="在隔离 Python 子进程中执行代码题参考答案及测试断言",
+        help="请求校验代码题参考答案；无可信 OS 隔离环境时将跳过并标记未验证",
     )
     return parser
 
@@ -468,13 +642,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     errors = validate_research_bundle(**bundle)
-    coding_result: dict[str, Any] | None = None
-
-    if not errors and args.execute_coding_answer:
-        ok, output = execute_coding_reference_answer(bundle["questions_doc"]["coding_assessment"])
-        coding_result = {"executed": True, "passed": ok, "output": output}
-        if not ok:
-            errors.append(f"[coding-exec] {output}")
+    questions_doc = bundle.get("questions_doc", {})
+    coding_assessment = (
+        questions_doc.get("coding_assessment", {})
+        if isinstance(questions_doc, dict)
+        else {}
+    )
+    coding_result = execute_coding_reference_answer(
+        coding_assessment if isinstance(coding_assessment, dict) else {}
+    )
+    coding_result["requested"] = args.execute_coding_answer
 
     report = {
         "ok": len(errors) == 0,

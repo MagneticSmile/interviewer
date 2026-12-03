@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Extract structured or plain-text content from .docx and .doc resume files.
 
-Design principles (Interviewer V0.3 / Phase 1.1 hardened):
+Design principles (Interviewer V0.4 / Phase 1.1 hardened):
 - Zero mandatory third-party runtime dependencies for .docx (Python stdlib only).
 - Encoding-agnostic XML security defense using xml.parsers.expat handlers
   (blocks DTD, ENTITY, notation, and external entity refs across UTF-8/UTF-16/UTF-32).
 - Never silently swallows security or size errors in word/styles.xml.
 - Preserve DOCX headings, paragraphs, list items, and tables with stable block_id
   and structured source provenance metadata.
-- Recoverable fallback chain for legacy .doc (LibreOffice with isolated user
-  profile & resource limits -> antiword -> catdoc -> optional olefile);
+- Recoverable fallback chain for legacy .doc (LibreOffice with a temporary per-run
+  user profile & resource limits -> antiword -> catdoc -> optional olefile);
   NEVER auto-installs packages at runtime.
 - Strict input validation rejecting non-finite max_size_mb (NaN/Inf), missing files,
   oversized files, and unsupported formats.

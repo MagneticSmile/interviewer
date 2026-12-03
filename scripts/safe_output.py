@@ -93,6 +93,16 @@ def _is_within_directory(target: Path, base: Path) -> bool:
         return False
 
 
+def _validate_external_path(path: Path, repo_root: Path) -> Path:
+    resolved = path.resolve()
+    if _is_within_directory(resolved, repo_root):
+        raise UnsafeOutputPathError(
+            code="FORBIDDEN_REPO_WRITE",
+            message=f"候选人中间产物与报告不得写入 Skill 仓库目录内: {resolved}",
+        )
+    return resolved
+
+
 def resolve_safe_output_path(
     output_dir: str | Path,
     candidate_name: str,
@@ -143,7 +153,7 @@ def resolve_safe_output_path(
             message=f"目标文件路径落入 Skill 仓库目录内，已拒绝: {candidate_path}",
         )
 
-    if not candidate_path.exists():
+    if not candidate_path.exists() and not candidate_path.is_symlink():
         return candidate_path
 
     if conflict == "error":
@@ -156,7 +166,7 @@ def resolve_safe_output_path(
     suffix = candidate_path.suffix
     for idx in range(2, 1000):
         numbered = (resolved_dir / f"{stem}-{idx}{suffix}").resolve()
-        if not numbered.exists():
+        if not numbered.exists() and not numbered.is_symlink():
             return numbered
 
     raise UnsafeOutputPathError(
@@ -186,19 +196,40 @@ def write_safe_output(
         extension=extension,
         skill_repo_root=skill_repo_root,
     )
-    target_path.parent.mkdir(parents=True, exist_ok=True)
+    repo_root = (skill_repo_root or SKILL_REPO_ROOT).resolve()
+    resolved_dir = _validate_external_path(target_path.parent, repo_root)
+    resolved_dir.mkdir(parents=True, exist_ok=True)
+    resolved_dir = _validate_external_path(resolved_dir, repo_root)
 
     fd, tmp_name = tempfile.mkstemp(
         prefix=".tmp_interviewer_",
         suffix=target_path.suffix,
-        dir=str(target_path.parent),
+        dir=str(resolved_dir),
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(content)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp_name, target_path)
+        candidate = target_path
+        for idx in range(1, 1000):
+            if idx > 1:
+                candidate = target_path.with_name(f"{target_path.stem}-{idx}{target_path.suffix}")
+            try:
+                _validate_external_path(candidate, repo_root)
+                os.link(tmp_name, candidate)
+                break
+            except FileExistsError:
+                if conflict == "error":
+                    raise UnsafeOutputPathError(
+                        code="OUTPUT_ALREADY_EXISTS",
+                        message=f"目标文件已存在且策略为禁止覆盖: {candidate}",
+                    )
+        else:
+            raise UnsafeOutputPathError(
+                code="TOO_MANY_CONFLICTS",
+                message=f"同名文件过多（超过 999 个），请手动清理输出目录: {resolved_dir}",
+            )
     except Exception:
         try:
             os.unlink(tmp_name)
@@ -206,7 +237,49 @@ def write_safe_output(
             pass
         raise
 
-    return target_path
+    os.unlink(tmp_name)
+    return candidate
+
+
+def write_safe_external_file(
+    path: str | Path,
+    content: str,
+    *,
+    skill_repo_root: Path | None = None,
+) -> Path:
+    """Atomically publish a caller-named intermediate artifact outside the Skill repo."""
+    repo_root = (skill_repo_root or SKILL_REPO_ROOT).resolve()
+    requested = Path(path)
+    if requested.name in {"", ".", ".."}:
+        raise UnsafeOutputPathError(
+            code="INVALID_OUTPUT_PATH",
+            message=f"输出文件路径缺少有效文件名: {path}",
+        )
+    parent = _validate_external_path(requested.parent, repo_root)
+    parent.mkdir(parents=True, exist_ok=True)
+    parent = _validate_external_path(parent, repo_root)
+    target = _validate_external_path(parent / requested.name, repo_root)
+
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp_interviewer_", dir=str(parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        try:
+            os.link(tmp_name, target)
+        except FileExistsError as exc:
+            raise UnsafeOutputPathError(
+                code="OUTPUT_ALREADY_EXISTS",
+                message=f"目标文件已存在，拒绝覆盖: {target}",
+            ) from exc
+    finally:
+        try:
+            os.unlink(tmp_name)
+        except FileNotFoundError:
+            pass
+
+    return target
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
