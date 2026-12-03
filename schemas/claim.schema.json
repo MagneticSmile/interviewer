@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interviewer.local/schemas/claim.schema.json",
   "title": "Technical Claim Artifact",
-  "description": "Candidate self-reported technical claims extracted from projects and strictly traceable to Resume Block IDs.",
+  "description": "Candidate self-reported technical claims extracted from projects and strictly traceable to Resume Block IDs (Interviewer V0.4).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "profile_id", "claims"],
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "profile_id": {
       "type": "string",
@@ -88,6 +88,11 @@
             "evaluation"
           ]
         },
+        "importance": {
+          "type": "string",
+          "enum": ["high", "medium", "low"],
+          "description": "Priority weight for claim-driven knowledge selection and interview budget allocation."
+        },
         "statement": {
           "type": "string",
           "minLength": 1
@@ -118,7 +123,11 @@
               "experiment-ablation",
               "open-closed-loop-eval",
               "inference-deployment",
-              "python-pytorch-coding"
+              "python-pytorch-coding",
+              "training-systems",
+              "learning-objectives",
+              "imitation-learning",
+              "generative-planning"
             ]
           }
         },

@@ -2,13 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interviewer.local/schemas/question.schema.json",
   "title": "Evidence-Driven Interview Question Set Artifact",
-  "description": "Structured interview questions, reference points, follow-up strategies, and executable Python coding assessment linked back to projects, claims, blocks, and research evidence.",
+  "description": "Structured interview questions with 30/45/60/90 min time budgets, verbatim excerpts, acceptable alternatives, conditional follow-ups, and multi-category Python coding assessment with independent test design (Interviewer V0.4).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "profile_id",
     "mode",
+    "interview_duration_minutes",
+    "time_budget_allocation",
     "competency_coverage",
     "project_questions",
     "coding_assessment",
@@ -18,7 +20,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "profile_id": {
       "type": "string",
@@ -27,6 +29,13 @@
     "mode": {
       "type": "string",
       "enum": ["quick", "research"]
+    },
+    "interview_duration_minutes": {
+      "type": "integer",
+      "enum": [30, 45, 60, 90]
+    },
+    "time_budget_allocation": {
+      "$ref": "#/$defs/timeBudgetAllocation"
     },
     "competency_coverage": {
       "type": "array",
@@ -70,6 +79,24 @@
     }
   },
   "$defs": {
+    "timeBudgetAllocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_minutes",
+        "intro_minutes",
+        "project_qa_minutes",
+        "coding_minutes",
+        "candidate_qa_minutes"
+      ],
+      "properties": {
+        "total_minutes": { "type": "integer", "enum": [30, 45, 60, 90] },
+        "intro_minutes": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "project_qa_minutes": { "type": "integer", "minimum": 10, "maximum": 65 },
+        "coding_minutes": { "type": "integer", "minimum": 10, "maximum": 40 },
+        "candidate_qa_minutes": { "type": "integer", "minimum": 0, "maximum": 15 }
+      }
+    },
     "competencyCoverageItem": {
       "type": "object",
       "additionalProperties": false,
@@ -112,13 +139,16 @@
         "project_id",
         "section_title",
         "difficulty",
+        "estimated_minutes",
         "competency_dimensions",
         "target_claim_ids",
         "source_block_ids",
+        "source_excerpt",
         "evidence_ids",
         "question_text",
         "verification_intent",
         "reference_points",
+        "acceptable_alternatives",
         "red_flags",
         "follow_up_strategy",
         "uses_unverified_research"
@@ -136,6 +166,11 @@
         "difficulty": {
           "type": "string",
           "enum": ["基础", "中等", "深入"]
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 30
         },
         "competency_dimensions": {
           "type": "array",
@@ -163,6 +198,11 @@
           "minItems": 1,
           "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
         },
+        "source_excerpt": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Verbatim excerpt grounded in source_block_ids."
+        },
         "evidence_ids": {
           "type": "array",
           "items": { "type": "string", "pattern": "^evd_[0-9]{3,}$" }
@@ -173,6 +213,12 @@
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "minLength": 1 }
+        },
+        "acceptable_alternatives": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Valid alternative engineering trade-offs or explanations that should not be unfairly penalized."
         },
         "red_flags": {
           "type": "array",
@@ -187,6 +233,29 @@
         "uses_unverified_research": { "type": "boolean" }
       }
     },
+    "testDesign": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harness_origin",
+        "independent_review_required",
+        "test_cases_summary"
+      ],
+      "properties": {
+        "harness_origin": {
+          "type": "string",
+          "enum": ["independent_verifier", "curated_benchmark", "same_model_generated"]
+        },
+        "independent_review_required": {
+          "type": "boolean"
+        },
+        "test_cases_summary": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "codingAssessment": {
       "type": "object",
       "additionalProperties": false,
@@ -195,13 +264,15 @@
         "title",
         "related_project_ids",
         "related_claim_ids",
-        "algorithm_paradigm",
+        "coding_category",
+        "estimated_minutes",
         "prompt",
         "requirements",
         "scoring_points",
         "example_io",
         "reference_solution_python",
         "complexity_analysis",
+        "test_design",
         "test_harness_python"
       ],
       "properties": {
@@ -220,9 +291,25 @@
           "minItems": 1,
           "items": { "type": "string", "pattern": "^clm_[0-9]{3,}$" }
         },
+        "coding_category": {
+          "type": "string",
+          "enum": [
+            "tensor_ops",
+            "numerical_stability",
+            "geometry_math",
+            "training_debugging",
+            "algorithms_dp_greedy",
+            "system_data_pipeline"
+          ]
+        },
         "algorithm_paradigm": {
           "type": "string",
-          "enum": ["dp", "greedy", "dp_and_greedy"]
+          "enum": ["dp", "greedy", "dp_and_greedy", "none"]
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 40
         },
         "prompt": { "type": "string", "minLength": 10 },
         "requirements": {
@@ -238,10 +325,13 @@
         "example_io": { "type": "string", "minLength": 5 },
         "reference_solution_python": { "type": "string", "minLength": 20 },
         "complexity_analysis": { "type": "string", "minLength": 5 },
+        "test_design": {
+          "$ref": "#/$defs/testDesign"
+        },
         "test_harness_python": {
           "type": "string",
           "minLength": 10,
-          "description": "Deterministic Python assertions executed against reference_solution_python in an isolated subprocess."
+          "description": "Deterministic Python assertions executed against reference_solution_python via scripts/restricted_exec.py."
         }
       }
     }

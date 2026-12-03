@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interviewer.local/schemas/research-evidence.schema.json",
   "title": "Technical Research Evidence Artifact",
-  "description": "Objective external or local technical reference evidence used to formulate engineering verification questions. Structurally separated from candidate self-reports and forbidden from proving individual contribution.",
+  "description": "Objective external or local technical reference evidence used to formulate engineering verification questions (Interviewer V0.4). Strictly separates local_reference from source_verified and forbids proving individual contribution.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "profile_id": {
       "type": "string",
@@ -22,6 +22,9 @@
     },
     "network_access_available": {
       "type": "boolean"
+    },
+    "knowledge_loading_record": {
+      "$ref": "#/$defs/knowledgeLoadingRecord"
     },
     "evidence_items": {
       "type": "array",
@@ -31,11 +34,33 @@
     }
   },
   "$defs": {
+    "knowledgeLoadingRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selector", "selection_mode", "selected_paths", "budget_max_total"],
+      "properties": {
+        "selector": { "type": "string", "const": "scripts/select_knowledge.py" },
+        "selection_mode": { "type": "string", "enum": ["claims_driven", "explicit_domains"] },
+        "budget_max_total": { "type": "integer", "minimum": 1 },
+        "budget_max_chars": { "type": "integer", "minimum": 0 },
+        "total_chars": { "type": "integer", "minimum": 0 },
+        "selected_paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "skipped_count": { "type": "integer", "minimum": 0 }
+      }
+    },
     "sourceCitation": {
       "type": "object",
       "additionalProperties": false,
       "required": ["title", "source_type", "reference"],
       "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^src_[a-z0-9_]{3,}$",
+          "description": "Optional source_id matching knowledge/autonomous-driving/sources/registry.json."
+        },
         "title": { "type": "string", "minLength": 1 },
         "source_type": {
           "type": "string",
@@ -75,11 +100,11 @@
         },
         "evidence_origin": {
           "type": "string",
-          "enum": ["external_verified", "local_knowledge_base", "unverified_no_network"]
+          "enum": ["source_verified", "local_reference", "unverified_no_network"]
         },
         "verification_status": {
           "type": "string",
-          "enum": ["verified", "partially_verified", "unverified_offline"]
+          "enum": ["source_verified", "local_reference_only", "partially_verified", "unverified_offline"]
         },
         "cannot_prove_candidate_contribution": {
           "type": "boolean",
