@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Extract structured or plain-text content from .docx and .doc resume files.
 
-Design principles (Interviewer V2 Phase 1):
+Design principles (Interviewer V0.3 / Phase 1.1 hardened):
 - Zero mandatory third-party runtime dependencies for .docx (Python stdlib only).
-- Preserve DOCX headings, paragraphs, list items, and tables in reading order.
-- Deterministic fallback chain for legacy .doc (LibreOffice -> antiword -> catdoc
-  -> optional olefile) with explicit failure feedback; NEVER auto-installs packages.
-- Validate file existence, type, extension, size, and XML/ZIP safety.
-- Support both backward-compatible plain text output and optional JSON output
-  with explicit extraction quality warnings.
+- Encoding-agnostic XML security defense using xml.parsers.expat handlers
+  (blocks DTD, ENTITY, notation, and external entity refs across UTF-8/UTF-16/UTF-32).
+- Never silently swallows security or size errors in word/styles.xml.
+- Preserve DOCX headings, paragraphs, list items, and tables with stable block_id
+  and structured source provenance metadata.
+- Recoverable fallback chain for legacy .doc (LibreOffice with isolated user
+  profile & resource limits -> antiword -> catdoc -> optional olefile);
+  NEVER auto-installs packages at runtime.
+- Strict input validation rejecting non-finite max_size_mb (NaN/Inf), missing files,
+  oversized files, and unsupported formats.
+- Backward-compatible plain text CLI + schema-versioned structured JSON output.
 
 Usage:
     python3 scripts/extract_resume.py <path-to-resume.docx|doc>
@@ -21,6 +26,7 @@ import argparse
 import importlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -30,9 +36,16 @@ import tempfile
 import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from xml.etree import ElementTree as ET
+from xml.parsers import expat
 
+try:
+    import resource
+except ImportError:  # pragma: no cover - non-POSIX platforms
+    resource = None  # type: ignore[assignment]
+
+SCHEMA_VERSION = "0.3.0"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W = f"{{{W_NS}}}"
 
@@ -40,6 +53,8 @@ SUPPORTED_EXTENSIONS = {".docx", ".doc"}
 DEFAULT_MAX_SIZE_MB = 20.0
 MAX_DECOMPRESSED_XML_BYTES = 50 * 1024 * 1024  # 50 MB zip-bomb guard
 SUBPROCESS_TIMEOUT_SECONDS = 30
+LIBREOFFICE_CPU_LIMIT_SECONDS = 30
+LIBREOFFICE_MAX_FSIZE_BYTES = 50 * 1024 * 1024
 SHORT_CONTENT_THRESHOLD = 50
 GARBLED_RATIO_THRESHOLD = 0.05
 
@@ -48,6 +63,17 @@ EXIT_OK = 0
 EXIT_RUNTIME_ERROR = 1
 EXIT_INPUT_ERROR = 2
 EXIT_DEPENDENCY_ERROR = 3
+
+NON_RECOVERABLE_ERROR_CODES = {
+    "SECURITY_ERROR",
+    "DECOMPRESSED_SIZE_EXCEEDED",
+    "FILE_NOT_FOUND",
+    "NOT_A_FILE",
+    "UNSUPPORTED_EXTENSION",
+    "EMPTY_FILE",
+    "FILE_TOO_LARGE",
+    "INVALID_ARGUMENT",
+}
 
 
 class ResumeExtractionError(Exception):
@@ -76,6 +102,7 @@ class ExtractionResult:
     file_size_bytes: int
     parser: str
     text: str
+    schema_version: str = SCHEMA_VERSION
     blocks: list[dict[str, Any]] = field(default_factory=list)
     sections: list[dict[str, Any]] = field(default_factory=list)
     tables: list[list[list[str]]] = field(default_factory=list)
@@ -84,6 +111,7 @@ class ExtractionResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "schema_version": self.schema_version,
             "ok": self.ok,
             "source_path": self.source_path,
             "file_name": self.file_name,
@@ -100,11 +128,17 @@ class ExtractionResult:
 
 
 def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_SIZE_MB) -> tuple[Path, str, int]:
-    """Validate resume file existence, type, extension, and size constraints."""
-    if max_size_mb <= 0:
+    """Validate resume file existence, type, extension, and finite size constraints."""
+    if isinstance(max_size_mb, bool) or not isinstance(max_size_mb, (int, float)):
         raise ResumeExtractionError(
             code="INVALID_ARGUMENT",
-            message=f"max_size_mb 必须大于 0，当前值: {max_size_mb}",
+            message=f"max_size_mb 必须为有限正数，当前值: {max_size_mb!r}",
+            exit_code=EXIT_INPUT_ERROR,
+        )
+    if not math.isfinite(max_size_mb) or max_size_mb <= 0:
+        raise ResumeExtractionError(
+            code="INVALID_ARGUMENT",
+            message=f"max_size_mb 必须为有限正数（拒绝 NaN/Inf/非正值），当前值: {max_size_mb}",
             exit_code=EXIT_INPUT_ERROR,
         )
 
@@ -173,14 +207,50 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
 
 
 def _safe_parse_xml(raw_bytes: bytes, entry_name: str) -> ET.Element:
-    """Safely parse XML bytes while rejecting DTD/entity expansion declarations."""
-    head = raw_bytes[:4096].lstrip()
-    if b"<!DOCTYPE" in head or b"<!ENTITY" in raw_bytes[:65536]:
+    """Safely parse XML bytes across all XML encodings, blocking DTD/ENTITY declarations.
+
+    Uses xml.parsers.expat event handlers prior to building the ElementTree so
+    UTF-8, UTF-16LE/BE, UTF-32, and declarations at arbitrary byte offsets are
+    reliably intercepted before any entity expansion can occur.
+    """
+    security_reason: list[str] = []
+
+    def _forbid(kind: str) -> Callable[..., Any]:
+        def _handler(*_args: Any) -> int:
+            security_reason.append(kind)
+            raise ResumeExtractionError(
+                code="SECURITY_ERROR",
+                message=f"检测到不安全的 XML {kind} 声明（{entry_name}），已拒绝解析。",
+                exit_code=EXIT_INPUT_ERROR,
+            )
+
+        return _handler
+
+    scanner = expat.ParserCreate()
+    scanner.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
+    scanner.StartDoctypeDeclHandler = _forbid("DOCTYPE")
+    scanner.EntityDeclHandler = _forbid("ENTITY")
+    scanner.UnparsedEntityDeclHandler = _forbid("UNPARSED_ENTITY")
+    scanner.NotationDeclHandler = _forbid("NOTATION")
+    scanner.ExternalEntityRefHandler = _forbid("EXTERNAL_ENTITY_REF")
+
+    try:
+        scanner.Parse(raw_bytes, True)
+    except ResumeExtractionError:
+        raise
+    except expat.ExpatError as exc:
+        if security_reason:
+            raise ResumeExtractionError(
+                code="SECURITY_ERROR",
+                message=f"检测到不安全的 XML {security_reason[0]} 声明（{entry_name}），已拒绝解析。",
+                exit_code=EXIT_INPUT_ERROR,
+            ) from exc
         raise ResumeExtractionError(
-            code="SECURITY_ERROR",
-            message=f"检测到不安全的 XML DTD/ENTITY 声明（{entry_name}），已拒绝解析。",
-            exit_code=EXIT_INPUT_ERROR,
-        )
+            code="CORRUPTED_FILE",
+            message=f"文档内部 XML 损坏，无法解析（{entry_name}）: {exc}",
+            exit_code=EXIT_RUNTIME_ERROR,
+        ) from exc
+
     try:
         return ET.fromstring(raw_bytes)
     except ET.ParseError as exc:
@@ -246,24 +316,37 @@ def _heading_level_from_name(name: str) -> int | None:
     return None
 
 
-def _parse_styles_map(zf: zipfile.ZipFile) -> dict[str, int]:
-    """Parse word/styles.xml (if present) to map styleId -> heading level (1..6)."""
+def _parse_styles_map(zf: zipfile.ZipFile) -> tuple[dict[str, int], list[QualityWarning]]:
+    """Parse word/styles.xml (if present) to map styleId -> heading level (1..6).
+
+    Security and size-limit errors are NEVER swallowed; non-security XML corruption
+    in styles.xml degrades gracefully with an explicit warning.
+    """
     style_levels: dict[str, int] = {}
+    warnings: list[QualityWarning] = []
     if "word/styles.xml" not in zf.namelist():
-        return style_levels
+        return style_levels, warnings
 
     try:
         raw = _read_zip_member_safely(zf, "word/styles.xml")
         root = _safe_parse_xml(raw, "word/styles.xml")
-    except ResumeExtractionError:
-        return style_levels
+    except ResumeExtractionError as exc:
+        if exc.code in NON_RECOVERABLE_ERROR_CODES:
+            raise
+        warnings.append(
+            QualityWarning(
+                code="STYLES_PARSE_DEGRADED",
+                severity="warning",
+                message=f"word/styles.xml 解析失败，已降级为基于样式 ID 推断标题层级: {exc.message}",
+            )
+        )
+        return style_levels, warnings
 
     for style_el in root.findall(f".//{W}style"):
         style_id = style_el.attrib.get(f"{W}styleId", "").strip()
         if not style_id:
             continue
 
-        # 1. Check explicit outlineLvl inside style pPr
         outline_el = style_el.find(f"{W}pPr/{W}outlineLvl")
         if outline_el is not None:
             val = outline_el.attrib.get(f"{W}val", "")
@@ -273,7 +356,6 @@ def _parse_styles_map(zf: zipfile.ZipFile) -> dict[str, int]:
                     style_levels[style_id] = lvl
                     continue
 
-        # 2. Check style name (e.g., "heading 1", "Title", "标题 1")
         name_el = style_el.find(f"{W}name")
         if name_el is not None:
             lvl = _heading_level_from_name(name_el.attrib.get(f"{W}val", ""))
@@ -281,12 +363,11 @@ def _parse_styles_map(zf: zipfile.ZipFile) -> dict[str, int]:
                 style_levels[style_id] = lvl
                 continue
 
-        # 3. Fallback to styleId itself
         lvl = _heading_level_from_name(style_id)
         if lvl is not None:
             style_levels[style_id] = lvl
 
-    return style_levels
+    return style_levels, warnings
 
 
 def _extract_paragraph_text(p_el: ET.Element, collect_textboxes: bool = False) -> tuple[str, list[str]]:
@@ -296,7 +377,6 @@ def _extract_paragraph_text(p_el: ET.Element, collect_textboxes: bool = False) -
 
     def walk(node: ET.Element) -> None:
         tag = node.tag
-        # Skip deleted tracked-change content and non-display metadata
         if tag in {f"{W}del", f"{W}pPr", f"{W}rPr", f"{W}bookmarkStart", f"{W}bookmarkEnd"}:
             return
         if tag == f"{W}txbxContent":
@@ -326,7 +406,6 @@ def _extract_paragraph_text(p_el: ET.Element, collect_textboxes: bool = False) -
         walk(child)
 
     text = "".join(parts)
-    # Normalize trailing spaces per line while keeping intentional internal breaks
     lines = [line.strip() for line in text.splitlines()]
     cleaned = "\n".join(line for line in lines if line).strip()
     return cleaned, textbox_paragraphs
@@ -366,7 +445,6 @@ def _extract_table_rows(tbl_el: ET.Element) -> list[list[str]]:
     for tr in tbl_el.findall(f"{W}tr"):
         row_cells: list[str] = []
         for tc in tr.findall(f"{W}tc"):
-            # Skip vertical merge continuation cells if empty
             v_merge = tc.find(f"{W}tcPr/{W}vMerge")
             cell_lines: list[str] = []
             for child in tc:
@@ -409,10 +487,24 @@ def _format_table_markdown(rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _assign_block_ids(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Assign deterministic sequential block_id (blk_0001, blk_0002, ...) to blocks."""
+    result: list[dict[str, Any]] = []
+    for idx, block in enumerate(blocks, start=1):
+        enriched = dict(block)
+        enriched["block_id"] = f"blk_{idx:04d}"
+        if "source" in enriched and isinstance(enriched["source"], dict):
+            source_copy = dict(enriched["source"])
+            source_copy["order"] = idx
+            enriched["source"] = source_copy
+        result.append(enriched)
+    return result
+
+
 def _blocks_to_text_and_sections(
     blocks: list[dict[str, Any]],
 ) -> tuple[str, list[dict[str, Any]], list[list[list[str]]]]:
-    """Render structured blocks into readable plain text, section tree, and tables list."""
+    """Render structured blocks into readable plain text, section tree with block_ids, and tables list."""
     text_chunks: list[str] = []
     sections: list[dict[str, Any]] = []
     tables: list[list[list[str]]] = []
@@ -420,19 +512,33 @@ def _blocks_to_text_and_sections(
 
     for block in blocks:
         btype = block["type"]
+        bid = str(block["block_id"])
         if btype == "heading":
             level = int(block.get("level", 1))
             heading_text = str(block["text"])
             prefix = "#" * min(max(level, 1), 6)
             text_chunks.append(f"{prefix} {heading_text}")
-            current_section = {"title": heading_text, "level": level, "content": []}
+            current_section = {
+                "title": heading_text,
+                "level": level,
+                "heading_block_id": bid,
+                "block_ids": [bid],
+                "content": [],
+            }
             sections.append(current_section)
         elif btype == "list_item":
             item_text = str(block["text"])
             text_chunks.append(f"- {item_text}")
             if current_section is None:
-                current_section = {"title": "", "level": 0, "content": []}
+                current_section = {
+                    "title": "",
+                    "level": 0,
+                    "heading_block_id": None,
+                    "block_ids": [],
+                    "content": [],
+                }
                 sections.append(current_section)
+            current_section["block_ids"].append(bid)
             current_section["content"].append(f"- {item_text}")
         elif btype == "table":
             rows = block["rows"]
@@ -441,15 +547,29 @@ def _blocks_to_text_and_sections(
             if md_table:
                 text_chunks.append(md_table)
                 if current_section is None:
-                    current_section = {"title": "", "level": 0, "content": []}
+                    current_section = {
+                        "title": "",
+                        "level": 0,
+                        "heading_block_id": None,
+                        "block_ids": [],
+                        "content": [],
+                    }
                     sections.append(current_section)
+                current_section["block_ids"].append(bid)
                 current_section["content"].append(md_table)
         else:
             para_text = str(block["text"])
             text_chunks.append(para_text)
             if current_section is None:
-                current_section = {"title": "", "level": 0, "content": []}
+                current_section = {
+                    "title": "",
+                    "level": 0,
+                    "heading_block_id": None,
+                    "block_ids": [],
+                    "content": [],
+                }
                 sections.append(current_section)
+            current_section["block_ids"].append(bid)
             current_section["content"].append(para_text)
 
     return "\n\n".join(text_chunks).strip(), sections, tables
@@ -462,6 +582,7 @@ def _compute_stats(text: str, blocks: list[dict[str, Any]], tables: list[list[li
     return {
         "char_count": len(text),
         "non_whitespace_char_count": non_ws,
+        "block_count": len(blocks),
         "paragraph_count": paragraph_count,
         "heading_count": heading_count,
         "table_count": len(tables),
@@ -522,7 +643,7 @@ def _evaluate_quality_warnings(
 
 
 def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> ExtractionResult:
-    """Extract headings, paragraphs, list items, and tables from a .docx file."""
+    """Extract headings, paragraphs, list items, and tables from a .docx file with provenance."""
     try:
         zf_ctx = zipfile.ZipFile(path, "r")
     except (zipfile.BadZipFile, OSError) as exc:
@@ -535,7 +656,7 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
     with zf_ctx as zf:
         doc_bytes = _read_zip_member_safely(zf, "word/document.xml")
         root = _safe_parse_xml(doc_bytes, "word/document.xml")
-        style_levels = _parse_styles_map(zf)
+        style_levels, style_warnings = _parse_styles_map(zf)
 
     body = root.find(f"{W}body")
     if body is None:
@@ -545,40 +666,92 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
             exit_code=EXIT_RUNTIME_ERROR,
         )
 
-    blocks: list[dict[str, Any]] = []
+    raw_blocks: list[dict[str, Any]] = []
     textbox_count = 0
+    counters = {"p": 0, "tbl": 0, "sdt": 0, "tb": 0}
 
-    def process_container(container: ET.Element) -> None:
+    def process_container(container: ET.Element, container_name: str, xpath_prefix: str) -> None:
         nonlocal textbox_count
+        local_counts = {"p": 0, "tbl": 0, "sdt": 0}
         for child in container:
             tag = child.tag
             if tag == f"{W}p":
+                local_counts["p"] += 1
+                counters["p"] += 1
+                xpath = f"{xpath_prefix}/w:p[{local_counts['p']}]"
                 text, tb_lines = _extract_paragraph_text(child, collect_textboxes=True)
                 if text:
                     heading_level, is_list_item = _detect_paragraph_meta(child, style_levels)
+                    source_meta = {
+                        "part": "word/document.xml",
+                        "container": container_name,
+                        "element_type": "heading" if heading_level is not None else ("list_item" if is_list_item else "paragraph"),
+                        "xpath": xpath,
+                        "paragraph_index": counters["p"],
+                    }
                     if heading_level is not None:
-                        blocks.append({"type": "heading", "level": heading_level, "text": text})
+                        raw_blocks.append(
+                            {"type": "heading", "level": heading_level, "text": text, "source": source_meta}
+                        )
                     elif is_list_item:
-                        blocks.append({"type": "list_item", "text": text})
+                        raw_blocks.append({"type": "list_item", "text": text, "source": source_meta})
                     else:
-                        blocks.append({"type": "paragraph", "text": text})
+                        raw_blocks.append({"type": "paragraph", "text": text, "source": source_meta})
                 if tb_lines:
                     textbox_count += len(tb_lines)
-                    for tb_line in tb_lines:
-                        blocks.append({"type": "paragraph", "text": tb_line})
+                    for tb_idx, tb_line in enumerate(tb_lines, start=1):
+                        counters["tb"] += 1
+                        raw_blocks.append(
+                            {
+                                "type": "paragraph",
+                                "text": tb_line,
+                                "source": {
+                                    "part": "word/document.xml",
+                                    "container": "textbox",
+                                    "element_type": "textbox_paragraph",
+                                    "xpath": f"{xpath}//w:txbxContent/w:p[{tb_idx}]",
+                                    "textbox_index": counters["tb"],
+                                },
+                            }
+                        )
             elif tag == f"{W}tbl":
+                local_counts["tbl"] += 1
+                counters["tbl"] += 1
+                xpath = f"{xpath_prefix}/w:tbl[{local_counts['tbl']}]"
                 rows = _extract_table_rows(child)
                 if rows:
-                    blocks.append({"type": "table", "rows": rows})
+                    col_count = max(len(r) for r in rows)
+                    raw_blocks.append(
+                        {
+                            "type": "table",
+                            "rows": rows,
+                            "source": {
+                                "part": "word/document.xml",
+                                "container": container_name,
+                                "element_type": "table",
+                                "xpath": xpath,
+                                "table_index": counters["tbl"],
+                                "row_count": len(rows),
+                                "col_count": col_count,
+                            },
+                        }
+                    )
             elif tag == f"{W}sdt":
+                local_counts["sdt"] += 1
+                counters["sdt"] += 1
                 sdt_content = child.find(f"{W}sdtContent")
                 if sdt_content is not None:
-                    process_container(sdt_content)
+                    process_container(
+                        sdt_content,
+                        "sdt",
+                        f"{xpath_prefix}/w:sdt[{local_counts['sdt']}]/w:sdtContent",
+                    )
 
-    process_container(body)
+    process_container(body, "body", "/w:document/w:body")
 
+    blocks = _assign_block_ids(raw_blocks)
     rendered_text, sections, tables = _blocks_to_text_and_sections(blocks)
-    base_warnings: list[QualityWarning] = []
+    base_warnings: list[QualityWarning] = list(style_warnings)
     if textbox_count > 0:
         base_warnings.append(
             QualityWarning(
@@ -610,31 +783,89 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
     )
 
 
-def _plain_text_to_blocks(text: str) -> list[dict[str, Any]]:
-    """Split plain text from external converters into paragraph blocks."""
+def _plain_text_to_blocks(text: str, part_name: str, container: str = "stream") -> list[dict[str, Any]]:
+    """Split plain text from external converters into provenance-tagged paragraph blocks."""
     paragraphs = [p.strip() for p in re.split(r"\n{2,}", text.replace("\r\n", "\n")) if p.strip()]
-    return [{"type": "paragraph", "text": p} for p in paragraphs]
+    raw_blocks = [
+        {
+            "type": "paragraph",
+            "text": p,
+            "source": {
+                "part": part_name,
+                "container": container,
+                "element_type": "paragraph",
+                "paragraph_index": idx,
+            },
+        }
+        for idx, p in enumerate(paragraphs, start=1)
+    ]
+    return _assign_block_ids(raw_blocks)
+
+
+def _make_subprocess_resource_limiter(cpu_seconds: int, max_fsize_bytes: int) -> Callable[[], None] | None:
+    """Create a POSIX preexec_fn applying CPU and file-size resource limits safely."""
+    if resource is None or os.name != "posix":
+        return None
+
+    def _apply_limits() -> None:
+        for limit_const, cap in (
+            (resource.RLIMIT_CPU, cpu_seconds),
+            (resource.RLIMIT_FSIZE, max_fsize_bytes),
+        ):
+            try:
+                soft, hard = resource.getrlimit(limit_const)
+                if hard == resource.RLIM_INFINITY or cap < hard:
+                    new_hard = hard if hard != resource.RLIM_INFINITY else cap
+                    new_soft = min(cap, new_hard)
+                    resource.setrlimit(limit_const, (new_soft, new_hard))
+                elif soft == resource.RLIM_INFINITY or cap < soft:
+                    resource.setrlimit(limit_const, (cap, hard))
+            except (ValueError, OSError):
+                # Some hardened containers disallow lowering or modifying specific rlimits
+                continue
+
+    return _apply_limits
 
 
 def _extract_doc_via_libreoffice(path: Path, file_size: int, soffice_bin: str) -> ExtractionResult:
-    """Convert legacy .doc to .docx in an isolated temp directory via LibreOffice."""
+    """Convert legacy .doc to .docx in an isolated temp directory with isolated user profile."""
     with tempfile.TemporaryDirectory(prefix="e2e_doc_conv_") as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        profile_dir = tmp_path / "lo_profile"
+        profile_dir.mkdir(parents=True, exist_ok=True)
+        out_dir = tmp_path / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+
         cmd = [
             soffice_bin,
             "--headless",
             "--norestore",
+            "--nofirststartwizard",
+            "--nodefault",
+            "--nolockcheck",
+            f"-env:UserInstallation={profile_dir.as_uri()}",
             "--convert-to",
             "docx",
             "--outdir",
-            tmp_dir,
+            str(out_dir),
             str(path),
         ]
+        env = dict(os.environ)
+        env["HOME"] = str(profile_dir)
+        env["TMPDIR"] = str(tmp_path)
+
+        limiter = _make_subprocess_resource_limiter(
+            LIBREOFFICE_CPU_LIMIT_SECONDS, LIBREOFFICE_MAX_FSIZE_BYTES
+        )
+
         try:
             proc = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
                 timeout=SUBPROCESS_TIMEOUT_SECONDS,
+                env=env,
+                preexec_fn=limiter,
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -644,7 +875,7 @@ def _extract_doc_via_libreoffice(path: Path, file_size: int, soffice_bin: str) -
                 exit_code=EXIT_RUNTIME_ERROR,
             ) from exc
 
-        converted = Path(tmp_dir) / f"{path.stem}.docx"
+        converted = out_dir / f"{path.stem}.docx"
         if proc.returncode != 0 or not converted.exists():
             stderr_msg = (proc.stderr or proc.stdout or "").strip()
             raise ResumeExtractionError(
@@ -686,13 +917,13 @@ def _extract_doc_via_cli_tool(
     if proc.returncode != 0:
         stderr_msg = (proc.stderr or "").strip()
         raise ResumeExtractionError(
-            code="CORRUPTED_FILE",
+            code="DOC_CONVERSION_FAILED",
             message=f"{tool_name} 无法解析 .doc 文件（退出码 {proc.returncode}）: {stderr_msg}",
             exit_code=EXIT_RUNTIME_ERROR,
         )
 
     cleaned_text = proc.stdout.replace("\r\n", "\n").strip()
-    blocks = _plain_text_to_blocks(cleaned_text)
+    blocks = _plain_text_to_blocks(cleaned_text, part_name=f"{tool_name}_stdout", container="cli_output")
     rendered_text, sections, tables = _blocks_to_text_and_sections(blocks)
     base_warnings = [
         QualityWarning(
@@ -757,15 +988,14 @@ def _extract_doc_via_olefile(path: Path, file_size: int) -> ExtractionResult:
     clean = clean.replace("\r\n", "\n").replace("\r", "\n")
     clean = re.sub(r"\n{3,}", "\n\n", clean).strip()
 
-    blocks = _plain_text_to_blocks(clean)
+    blocks = _plain_text_to_blocks(clean, part_name="WordDocument", container="ole_stream")
     rendered_text, sections, tables = _blocks_to_text_and_sections(blocks)
     base_warnings = [
         QualityWarning(
             code="DOC_OLE_FALLBACK",
             severity="warning",
             message=(
-                "当前环境未安装 LibreOffice/antiword/catdoc，已降级为 olefile 原始流解码："
-                "不保留段落与表格结构，且可能残留少量控制或乱码片段。"
+                "已降级为 olefile 原始流解码：不保留段落与表格结构，且可能残留少量控制或乱码片段。"
                 "建议将简历转换为 .docx 或 .pdf 后重新解析。"
             ),
         )
@@ -790,33 +1020,82 @@ def _extract_doc_via_olefile(path: Path, file_size: int) -> ExtractionResult:
 
 
 def extract_doc(path: Path, file_size: int) -> ExtractionResult:
-    """Extract legacy binary .doc via deterministic fallback chain without runtime installs."""
+    """Extract legacy binary .doc via recoverable fallback chain without runtime installs."""
+    backends: list[tuple[str, Callable[[], ExtractionResult]]] = []
+
     soffice_bin = shutil.which("soffice") or shutil.which("libreoffice")
     if soffice_bin:
-        return _extract_doc_via_libreoffice(path, file_size, soffice_bin)
+        backends.append(("libreoffice", lambda b=soffice_bin: _extract_doc_via_libreoffice(path, file_size, b)))
 
     antiword_bin = shutil.which("antiword")
     if antiword_bin:
-        return _extract_doc_via_cli_tool(path, file_size, "antiword", [antiword_bin, "-m", "UTF-8.txt", str(path)])
+        backends.append(
+            (
+                "antiword",
+                lambda b=antiword_bin: _extract_doc_via_cli_tool(
+                    path, file_size, "antiword", [b, "-m", "UTF-8.txt", str(path)]
+                ),
+            )
+        )
 
     catdoc_bin = shutil.which("catdoc")
     if catdoc_bin:
-        return _extract_doc_via_cli_tool(path, file_size, "catdoc", [catdoc_bin, "-d", "utf-8", str(path)])
+        backends.append(
+            (
+                "catdoc",
+                lambda b=catdoc_bin: _extract_doc_via_cli_tool(
+                    path, file_size, "catdoc", [b, "-d", "utf-8", str(path)]
+                ),
+            )
+        )
 
     if importlib.util.find_spec("olefile") is not None:
-        return _extract_doc_via_olefile(path, file_size)
+        backends.append(("olefile", lambda: _extract_doc_via_olefile(path, file_size)))
 
+    if not backends:
+        raise ResumeExtractionError(
+            code="DOC_PARSER_UNAVAILABLE",
+            message=(
+                f"无法解析旧版二进制 .doc 文件（{path.name}）：当前环境缺少可用解析后端"
+                "（未检测到 libreoffice/soffice、antiword、catdoc，且未安装可选 Python 依赖 olefile）。"
+                "本脚本禁止运行时自动安装依赖。请采取以下任一方案：\n"
+                "1. 将 .doc 文件另存为 .docx 或 .pdf 后重新读取（推荐，保真度最高）；\n"
+                "2. 安装系统转换工具（libreoffice 或 antiword）；\n"
+                "3. 显式安装可选依赖：pip install -e \".[doc]\"（提供基础降级解析）。"
+            ),
+            exit_code=EXIT_DEPENDENCY_ERROR,
+        )
+
+    failures: list[tuple[str, str]] = []
+    for name, runner in backends:
+        try:
+            result = runner()
+        except ResumeExtractionError as exc:
+            if exc.code in NON_RECOVERABLE_ERROR_CODES:
+                raise
+            failures.append((name, f"{exc.code}: {exc.message}"))
+            continue
+
+        if failures:
+            failed_summary = "; ".join(f"{b}({reason})" for b, reason in failures)
+            result.warnings.insert(
+                0,
+                QualityWarning(
+                    code="DOC_BACKEND_FALLBACK",
+                    severity="warning",
+                    message=f"高优先级 .doc 后端执行失败，已自动降级到 {name}。失败记录: {failed_summary}",
+                ),
+            )
+        return result
+
+    details = " | ".join(f"{b} -> {reason}" for b, reason in failures)
     raise ResumeExtractionError(
-        code="DOC_PARSER_UNAVAILABLE",
+        code="DOC_EXTRACTION_FAILED",
         message=(
-            f"无法解析旧版二进制 .doc 文件（{path.name}）：当前环境缺少可用解析后端"
-            "（未检测到 libreoffice/soffice、antiword、catdoc，且未安装可选 Python 依赖 olefile）。"
-            "本脚本禁止运行时自动安装依赖。请采取以下任一方案：\n"
-            "1. 将 .doc 文件另存为 .docx 或 .pdf 后重新读取（推荐，保真度最高）；\n"
-            "2. 安装系统转换工具（libreoffice 或 antiword）；\n"
-            "3. 显式安装可选依赖：pip install -e \".[doc]\"（提供基础降级解析）。"
+            f"所有可用的旧版 .doc 解析后端均执行失败（{path.name}）。"
+            f"尝试记录: {details}。建议将文档另存为 .docx 或 .pdf 后重试。"
         ),
-        exit_code=EXIT_DEPENDENCY_ERROR,
+        exit_code=EXIT_RUNTIME_ERROR,
     )
 
 
@@ -847,13 +1126,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--format",
         choices=("text", "json"),
         default="text",
-        help="输出格式：text（默认，向后兼容纯文本）或 json（结构化块、表格、统计与质量告警）",
+        help="输出格式：text（默认，向后兼容纯文本）或 json（结构化块、溯源、表格、统计与质量告警）",
     )
     parser.add_argument(
         "--max-size-mb",
         type=float,
         default=DEFAULT_MAX_SIZE_MB,
-        help=f"允许的最大文件体积（MB，默认 {DEFAULT_MAX_SIZE_MB}）",
+        help=f"允许的最大文件体积（MB，有限正数，默认 {DEFAULT_MAX_SIZE_MB}）",
     )
     parser.add_argument(
         "--strict",
@@ -872,6 +1151,7 @@ def main(argv: list[str] | None = None) -> int:
     except ResumeExtractionError as exc:
         if args.format == "json":
             payload = {
+                "schema_version": SCHEMA_VERSION,
                 "ok": False,
                 "source_path": str(args.path),
                 "error": {
@@ -886,6 +1166,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # Defensive catch-all so CLI never crashes with raw traceback
         if args.format == "json":
             payload = {
+                "schema_version": SCHEMA_VERSION,
                 "ok": False,
                 "source_path": str(args.path),
                 "error": {

@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Syntax check scripts and tests
+        run: python3 -m py_compile scripts/*.py tests/*.py evals/*.py
+
+      - name: Validate pyproject.toml
+        run: |
+          python3 -c "import pathlib, sys; mod = __import__('tomllib') if sys.version_info >= (3, 11) else None; print('Python', sys.version.split()[0], 'pyproject ok' if mod is None or mod.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8')) else 'fail')"
+
+      - name: Run unit and security tests (stdlib unittest)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run deterministic evaluation suite
+        run: python3 evals/run_evals.py

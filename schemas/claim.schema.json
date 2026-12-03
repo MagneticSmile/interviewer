@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewer.local/schemas/claim.schema.json",
+  "title": "Technical Claim Artifact",
+  "description": "Candidate self-reported technical claims extracted from projects and strictly traceable to Resume Block IDs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile_id", "claims"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^prof_[a-z0-9_-]{3,}$"
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/claimItem"
+      }
+    }
+  },
+  "$defs": {
+    "reportedMetric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric_name", "value", "baseline_stated", "evaluation_setting"],
+      "properties": {
+        "metric_name": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1 },
+        "baseline_stated": { "type": "boolean" },
+        "evaluation_setting": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claimItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "project_id",
+        "source_block_ids",
+        "source_quote",
+        "claim_origin",
+        "claim_type",
+        "statement",
+        "contribution_clarity",
+        "reported_metrics",
+        "verification_targets",
+        "knowledge_domains",
+        "needs_external_research",
+        "research_query_topics"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^clm_[0-9]{3,}$"
+        },
+        "project_id": {
+          "type": "string",
+          "pattern": "^proj_[0-9]{2,}$"
+        },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        },
+        "source_quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verbatim excerpt from the referenced resume block(s)."
+        },
+        "claim_origin": {
+          "type": "string",
+          "const": "candidate_self_report"
+        },
+        "claim_type": {
+          "type": "string",
+          "enum": [
+            "architecture",
+            "algorithm",
+            "metric",
+            "contribution",
+            "deployment",
+            "data_training",
+            "evaluation"
+          ]
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contribution_clarity": {
+          "type": "string",
+          "enum": ["clear_individual", "mixed_team", "ambiguous", "unstated"]
+        },
+        "reported_metrics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/reportedMetric" }
+        },
+        "verification_targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "knowledge_domains": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "e2e-planning",
+              "bev-transformer",
+              "prediction-planning",
+              "data-training",
+              "experiment-ablation",
+              "open-closed-loop-eval",
+              "inference-deployment",
+              "python-pytorch-coding"
+            ]
+          }
+        },
+        "needs_external_research": {
+          "type": "boolean"
+        },
+        "research_query_topics": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Abstract technical topics only; MUST NOT contain candidate PII or confidential company text."
+        }
+      }
+    }
+  }
+}

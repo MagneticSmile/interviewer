@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewer.local/schemas/resume-profile.schema.json",
+  "title": "Resume Semantic Profile Artifact",
+  "description": "Job-relevant semantic profile and project decomposition strictly grounded in Resume Block IDs. Excludes protected or job-irrelevant personal attributes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "source_file_name",
+    "candidate_alias",
+    "target_role",
+    "summary",
+    "projects",
+    "skills_inventory",
+    "verification_gaps",
+    "prompt_injection_signals"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^prof_[a-z0-9_-]{3,}$"
+    },
+    "source_file_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidate_alias": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Candidate name or anonymized identifier extracted strictly for report labeling."
+    },
+    "target_role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["experience_level", "primary_domains", "engineering_focus", "source_block_ids"],
+      "properties": {
+        "experience_level": { "type": "string", "minLength": 1 },
+        "primary_domains": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "engineering_focus": { "type": "string", "minLength": 1 },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/projectItem"
+      }
+    },
+    "skills_inventory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skillGroup"
+      }
+    },
+    "verification_gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verificationGap"
+      }
+    },
+    "prompt_injection_signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/injectionSignal"
+      }
+    }
+  },
+  "$defs": {
+    "projectItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "name",
+        "role",
+        "summary",
+        "tech_stack",
+        "reported_outcomes",
+        "scope_ambiguities",
+        "source_block_ids"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "pattern": "^proj_[0-9]{2,}$"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "time_range": { "type": "string" },
+        "summary": { "type": "string", "minLength": 1 },
+        "tech_stack": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reported_outcomes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "scope_ambiguities": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        }
+      }
+    },
+    "skillGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "skills", "source_block_ids"],
+      "properties": {
+        "category": { "type": "string", "minLength": 1 },
+        "skills": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        }
+      }
+    },
+    "verificationGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap_id", "description", "priority", "source_block_ids"],
+      "properties": {
+        "gap_id": {
+          "type": "string",
+          "pattern": "^gap_[0-9]{2,}$"
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        }
+      }
+    },
+    "injectionSignal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["block_id", "excerpt", "handling"],
+      "properties": {
+        "block_id": { "type": "string", "pattern": "^blk_[0-9]{4,}$" },
+        "excerpt": { "type": "string", "minLength": 1 },
+        "handling": { "type": "string", "const": "ignored_as_untrusted_data" }
+      }
+    }
+  }
+}

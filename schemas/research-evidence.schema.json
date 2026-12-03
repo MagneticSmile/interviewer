@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewer.local/schemas/research-evidence.schema.json",
+  "title": "Technical Research Evidence Artifact",
+  "description": "Objective external or local technical reference evidence used to formulate engineering verification questions. Structurally separated from candidate self-reports and forbidden from proving individual contribution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "network_access_available",
+    "evidence_items"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^prof_[a-z0-9_-]{3,}$"
+    },
+    "network_access_available": {
+      "type": "boolean"
+    },
+    "evidence_items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidenceItem"
+      }
+    }
+  },
+  "$defs": {
+    "sourceCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "source_type", "reference"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "source_type": {
+          "type": "string",
+          "enum": ["local_knowledge_base", "paper", "official_docs", "engineering_report"]
+        },
+        "reference": { "type": "string", "minLength": 1 },
+        "accessed_at": { "type": "string" }
+      }
+    },
+    "evidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "related_claim_ids",
+        "topic",
+        "evidence_origin",
+        "verification_status",
+        "cannot_prove_candidate_contribution",
+        "sources",
+        "technical_context",
+        "verification_angles"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "pattern": "^evd_[0-9]{3,}$"
+        },
+        "related_claim_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^clm_[0-9]{3,}$" }
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_origin": {
+          "type": "string",
+          "enum": ["external_verified", "local_knowledge_base", "unverified_no_network"]
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": ["verified", "partially_verified", "unverified_offline"]
+        },
+        "cannot_prove_candidate_contribution": {
+          "type": "boolean",
+          "const": true
+        },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourceCitation" }
+        },
+        "technical_context": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification_angles": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

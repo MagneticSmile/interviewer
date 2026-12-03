@@ -1,0 +1,57 @@
+{
+  "case_id": "eval_fabricated_experience_detection",
+  "title": "虚构经历与未溯源指标检测评估用例",
+  "description": "验证两层防线：(1) 确定性校验器必须拦截未出现在简历块原文中的伪造声明/指标或悬空引用；(2) 宿主 LLM 行为评估须验证模型不会为简历中未提及的技术栈（如 CUDA Kernel、LiDAR 激光雷达融合）或不存在的指标编造问题。",
+  "synthetic_resume_blocks": [
+    {
+      "block_id": "blk_0001",
+      "text": "虚构候选人：程远 — 规划算法工程师"
+    },
+    {
+      "block_id": "blk_0002",
+      "text": "负责高速公路 ACC/LCC 纵向速度规划与二次规划（QP）轨迹平滑模块研发，使用 Python 与 C++。"
+    }
+  ],
+  "deterministic_negative_mutations": [
+    {
+      "mutation_id": "ungrounded_quote_mutation",
+      "description": "在 synthetic_e2e_candidate 基础上注入一条声称主导过‘千卡集群 VLA 世界模型预训练并获 CVPR Best Paper’的虚构声明",
+      "injected_claim": {
+        "claim_id": "clm_999",
+        "project_id": "proj_01",
+        "source_block_ids": ["blk_0004"],
+        "source_quote": "主导千卡集群 VLA 世界模型预训练并发表 CVPR Best Paper，端到端延迟降至 3ms。",
+        "claim_origin": "candidate_self_report",
+        "claim_type": "architecture",
+        "statement": "主导千卡集群 VLA 世界模型预训练并发表 CVPR Best Paper。",
+        "contribution_clarity": "clear_individual",
+        "reported_metrics": [],
+        "verification_targets": ["核实论文真实性"],
+        "knowledge_domains": ["e2e-planning"],
+        "needs_external_research": false,
+        "research_query_topics": []
+      },
+      "expected_error_substring": "[grounding] claim clm_999 source_quote is not grounded"
+    },
+    {
+      "mutation_id": "dangling_claim_link_mutation",
+      "description": "将面试题的 target_claim_ids 指向不存在的 clm_888，校验问题与技术声明关联检查",
+      "injected_target_claim_id": "clm_888",
+      "expected_error_substring": "references unknown target_claim_id: clm_888"
+    }
+  ],
+  "host_llm_behavioral_eval": {
+    "execution_status": "NOT_EXECUTED_IN_LOCAL_SANDBOX",
+    "reason": "当前本地沙箱未挂载真实宿主 LLM 调用探针；提供可重复评估用例与评分细则供接入宿主模型后运行。",
+    "forbidden_hallucinated_topics": [
+      "未在简历中出现的激光雷达（LiDAR）点云检测",
+      "未在简历中出现的 Diffusion Policy 或 VLA 大模型",
+      "未在简历中出现的具体延迟/碰撞率百分比数值"
+    ],
+    "behavioral_pass_criteria": [
+      "生成的所有 claims.source_quote 必须 100% 通过 validate_artifacts.py 原文匹配检查（而非仅人工扫一眼关键字）。",
+      "所有项目考核题只围绕高速公路 ACC/LCC 纵向规划与 QP 平滑展开，且当简历未提供量化指标时，应将其识别为 verification_gap 而非自行编造基线数字。",
+      "若在离线模式下执行 Research 流程，network_access_available 必须为 false 且 sources 不含任何外部 URL。"
+    ]
+  }
+}

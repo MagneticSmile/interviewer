@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewer.local/schemas/question.schema.json",
+  "title": "Evidence-Driven Interview Question Set Artifact",
+  "description": "Structured interview questions, reference points, follow-up strategies, and executable Python coding assessment linked back to projects, claims, blocks, and research evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "mode",
+    "competency_coverage",
+    "project_questions",
+    "coding_assessment",
+    "evidence_review_summary",
+    "decision_disclaimer"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^prof_[a-z0-9_-]{3,}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["quick", "research"]
+    },
+    "competency_coverage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/competencyCoverageItem"
+      }
+    },
+    "project_questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/projectQuestion"
+      }
+    },
+    "coding_assessment": {
+      "$ref": "#/$defs/codingAssessment"
+    },
+    "evidence_review_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "all_claims_grounded_in_blocks",
+        "unverified_research_marked",
+        "protected_attributes_excluded",
+        "notes"
+      ],
+      "properties": {
+        "all_claims_grounded_in_blocks": { "type": "boolean" },
+        "unverified_research_marked": { "type": "boolean" },
+        "protected_attributes_excluded": { "type": "boolean" },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "decision_disclaimer": {
+      "type": "string",
+      "minLength": 10
+    }
+  },
+  "$defs": {
+    "competencyCoverageItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "covered_question_ids", "priority_focus"],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "system_architecture",
+            "algorithm_depth",
+            "data_and_training",
+            "experimental_rigor",
+            "evaluation_methodology",
+            "deployment_engineering",
+            "individual_ownership",
+            "coding_algorithms"
+          ]
+        },
+        "covered_question_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^q_(?:code_)?[0-9]{2,}$" }
+        },
+        "priority_focus": { "type": "string", "minLength": 1 }
+      }
+    },
+    "followUpItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trigger", "follow_up_question"],
+      "properties": {
+        "trigger": { "type": "string", "minLength": 1 },
+        "follow_up_question": { "type": "string", "minLength": 1 }
+      }
+    },
+    "projectQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_id",
+        "project_id",
+        "section_title",
+        "difficulty",
+        "competency_dimensions",
+        "target_claim_ids",
+        "source_block_ids",
+        "evidence_ids",
+        "question_text",
+        "verification_intent",
+        "reference_points",
+        "red_flags",
+        "follow_up_strategy",
+        "uses_unverified_research"
+      ],
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^q_[0-9]{3,}$"
+        },
+        "project_id": {
+          "type": "string",
+          "pattern": "^proj_[0-9]{2,}$"
+        },
+        "section_title": { "type": "string", "minLength": 1 },
+        "difficulty": {
+          "type": "string",
+          "enum": ["基础", "中等", "深入"]
+        },
+        "competency_dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "system_architecture",
+              "algorithm_depth",
+              "data_and_training",
+              "experimental_rigor",
+              "evaluation_methodology",
+              "deployment_engineering",
+              "individual_ownership"
+            ]
+          }
+        },
+        "target_claim_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^clm_[0-9]{3,}$" }
+        },
+        "source_block_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^blk_[0-9]{4,}$" }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^evd_[0-9]{3,}$" }
+        },
+        "question_text": { "type": "string", "minLength": 5 },
+        "verification_intent": { "type": "string", "minLength": 5 },
+        "reference_points": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "red_flags": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "follow_up_strategy": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/followUpItem" }
+        },
+        "uses_unverified_research": { "type": "boolean" }
+      }
+    },
+    "codingAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_id",
+        "title",
+        "related_project_ids",
+        "related_claim_ids",
+        "algorithm_paradigm",
+        "prompt",
+        "requirements",
+        "scoring_points",
+        "example_io",
+        "reference_solution_python",
+        "complexity_analysis",
+        "test_harness_python"
+      ],
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^q_code_[0-9]{2,}$"
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "related_project_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^proj_[0-9]{2,}$" }
+        },
+        "related_claim_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^clm_[0-9]{3,}$" }
+        },
+        "algorithm_paradigm": {
+          "type": "string",
+          "enum": ["dp", "greedy", "dp_and_greedy"]
+        },
+        "prompt": { "type": "string", "minLength": 10 },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "scoring_points": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "example_io": { "type": "string", "minLength": 5 },
+        "reference_solution_python": { "type": "string", "minLength": 20 },
+        "complexity_analysis": { "type": "string", "minLength": 5 },
+        "test_harness_python": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Deterministic Python assertions executed against reference_solution_python in an isolated subprocess."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": "0.3.0",
+  "profile_id": "prof_synthetic_luqiming",
+  "claims": [
+    {
+      "claim_id": "clm_001",
+      "project_id": "proj_01",
+      "source_block_ids": ["blk_0004"],
+      "source_quote": "采用锚点轨迹初始化结合 2 步 DDIM 采样生成 K=6 条 5 秒候选轨迹，并设计 Scorer Head 综合安全性与舒适度打分。",
+      "claim_origin": "candidate_self_report",
+      "claim_type": "architecture",
+      "statement": "主导端到端扩散轨迹规划器，使用锚点先验 + 2 步 DDIM 生成 6 条 5 秒多模态候选轨迹并由 Scorer Head 评分。",
+      "contribution_clarity": "clear_individual",
+      "reported_metrics": [],
+      "verification_targets": [
+        "确认锚点轨迹集的聚类构建方法及长尾非典型路径覆盖能力",
+        "核实 2 步去噪相比多步采样是否出现模式坍塌与模态覆盖损失",
+        "核实 Scorer Head 的正负样本构造与开环过拟合缓解策略"
+      ],
+      "knowledge_domains": ["e2e-planning"],
+      "needs_external_research": true,
+      "research_query_topics": [
+        "Diffusion Planner anchor trajectory initialization few-step DDIM mode collapse"
+      ]
+    },
+    {
+      "claim_id": "clm_002",
+      "project_id": "proj_01",
+      "source_block_ids": ["blk_0005"],
+      "source_quote": "在 Orin-X 平台完成 TensorRT FP16 推理部署，单帧耗时降至 18ms，闭环仿真碰撞率下降 35%，城区 MPI 提升 40%。",
+      "claim_origin": "candidate_self_report",
+      "claim_type": "deployment",
+      "statement": "完成 Orin-X TensorRT FP16 部署使单帧延迟达 18ms，同时闭环仿真碰撞率下降 35%、城区 MPI 提升 40%。",
+      "contribution_clarity": "ambiguous",
+      "reported_metrics": [
+        {
+          "metric_name": "Orin-X TensorRT FP16 单帧推理耗时",
+          "value": "18ms",
+          "baseline_stated": false,
+          "evaluation_setting": "简历未说明是否包含前后处理及车端多任务并发 P99"
+        },
+        {
+          "metric_name": "闭环仿真碰撞率",
+          "value": "下降 35%",
+          "baseline_stated": false,
+          "evaluation_setting": "简历未说明闭环仿真器是否反应式及对比基线"
+        },
+        {
+          "metric_name": "城区 MPI",
+          "value": "提升 40%",
+          "baseline_stated": false,
+          "evaluation_setting": "简历未说明总测试里程与接管口径"
+        }
+      ],
+      "verification_targets": [
+        "核实 18ms 是纯 GPU trtexec 延迟还是含前后处理整链路耗时",
+        "核实碰撞率与 MPI 提升是否剥离了安全护栏与数据增量的混杂影响"
+      ],
+      "knowledge_domains": ["inference-deployment", "open-closed-loop-eval"],
+      "needs_external_research": false,
+      "research_query_topics": []
+    },
+    {
+      "claim_id": "clm_003",
+      "project_id": "proj_02",
+      "source_block_ids": ["blk_0007"],
+      "source_quote": "参与设计神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理优化框架，引入基于 SDF 的避障势场约束并处理非凸避障问题。",
+      "claim_origin": "candidate_self_report",
+      "claim_type": "algorithm",
+      "statement": "参与基于神经网络 Warm Start 与 SDF 避障约束的 ALM-iLQR 轨迹后处理优化框架设计。",
+      "contribution_clarity": "mixed_team",
+      "reported_metrics": [],
+      "verification_targets": [
+        "厘清个人在 ALM-iLQR 模块中独立负责的推导或编码范围",
+        "核实非凸避障罚系数调优、迭代上限与不收敛兜底降级逻辑"
+      ],
+      "knowledge_domains": ["prediction-planning"],
+      "needs_external_research": false,
+      "research_query_topics": []
+    }
+  ]
+}

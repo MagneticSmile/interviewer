@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.3.0",
+  "profile_id": "prof_synthetic_luqiming",
+  "network_access_available": false,
+  "evidence_items": [
+    {
+      "evidence_id": "evd_001",
+      "related_claim_ids": ["clm_001"],
+      "topic": "少步 DDIM 扩散规划与锚点先验模式坍塌核验",
+      "evidence_origin": "unverified_no_network",
+      "verification_status": "unverified_offline",
+      "cannot_prove_candidate_contribution": true,
+      "sources": [],
+      "technical_context": "当前为离线环境，未联网检索具体公开论文中的步数消融数据；基于通用工程原则，将扩散规划压缩至 2 步采样时常依赖强先验锚点，需核实复杂博弈场景下的多模态多样性与 Scorer 标注偏差。",
+      "verification_angles": [
+        "核实 2 步去噪与 10 步去噪在闭环多模态分叉路口的轨迹多样性对比实验",
+        "确认 Scorer Head 防止过拟合开环专家轨迹的具体正则或负样本采样策略"
+      ]
+    },
+    {
+      "evidence_id": "evd_002",
+      "related_claim_ids": ["clm_002", "clm_003"],
+      "topic": "车载 TensorRT 延迟统计口径与闭环/护栏耦合工程基线",
+      "evidence_origin": "local_knowledge_base",
+      "verification_status": "verified",
+      "cannot_prove_candidate_contribution": true,
+      "sources": [
+        {
+          "title": "自动驾驶开环与闭环评估知识模块",
+          "source_type": "local_knowledge_base",
+          "reference": "knowledge/autonomous-driving/open-closed-loop-eval.md"
+        },
+        {
+          "title": "自动驾驶推理部署知识模块",
+          "source_type": "local_knowledge_base",
+          "reference": "knowledge/autonomous-driving/inference-deployment.md"
+        }
+      ],
+      "technical_context": "车端 Orin-X 部署需区分纯 GPU 引擎平均耗时与含前后处理及并发竞争下的 P99 延迟；闭环指标改善需与安全护栏贡献、数据规模变化解耦归因。",
+      "verification_angles": [
+        "区分 18ms 是否包含前处理、Host-Device 拷贝与 iLQR 后处理耗时",
+        "核实关闭 iLQR 安全护栏后纯端到端模型的闭环碰撞率基线变化"
+      ]
+    }
+  ]
+}

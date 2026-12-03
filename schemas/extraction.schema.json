@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interviewer.local/schemas/extraction.schema.json",
+  "title": "Resume Extraction Artifact",
+  "description": "Structured output contract produced by scripts/extract_resume.py --format json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ok",
+    "source_path",
+    "file_name",
+    "extension",
+    "file_size_bytes",
+    "parser",
+    "text",
+    "blocks",
+    "sections",
+    "tables",
+    "stats",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.3.0"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "source_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "file_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extension": {
+      "type": "string",
+      "enum": [".docx", ".doc", ".pdf"]
+    },
+    "file_size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parser": {
+      "type": "string",
+      "enum": [
+        "docx_xml",
+        "doc_libreoffice_docx",
+        "doc_antiword",
+        "doc_catdoc",
+        "doc_olefile_fallback",
+        "pdf_host_native"
+      ]
+    },
+    "text": {
+      "type": "string"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contentBlock"
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "char_count",
+        "non_whitespace_char_count",
+        "block_count",
+        "paragraph_count",
+        "heading_count",
+        "table_count"
+      ],
+      "properties": {
+        "char_count": { "type": "integer", "minimum": 0 },
+        "non_whitespace_char_count": { "type": "integer", "minimum": 0 },
+        "block_count": { "type": "integer", "minimum": 0 },
+        "paragraph_count": { "type": "integer", "minimum": 0 },
+        "heading_count": { "type": "integer", "minimum": 0 },
+        "table_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/warning"
+      }
+    }
+  },
+  "$defs": {
+    "sourceProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part", "container", "element_type", "order"],
+      "properties": {
+        "part": { "type": "string", "minLength": 1 },
+        "container": { "type": "string", "minLength": 1 },
+        "element_type": { "type": "string", "minLength": 1 },
+        "order": { "type": "integer", "minimum": 1 },
+        "xpath": { "type": "string" },
+        "paragraph_index": { "type": "integer", "minimum": 1 },
+        "table_index": { "type": "integer", "minimum": 1 },
+        "textbox_index": { "type": "integer", "minimum": 1 },
+        "row_count": { "type": "integer", "minimum": 1 },
+        "col_count": { "type": "integer", "minimum": 1 },
+        "page": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "contentBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["block_id", "type", "source"],
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^blk_[0-9]{4,}$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["heading", "paragraph", "list_item", "table"]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "text": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/sourceProvenance"
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "level", "heading_block_id", "block_ids", "content"],
+      "properties": {
+        "title": { "type": "string" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "heading_block_id": {
+          "type": ["string", "null"],
+          "pattern": "^blk_[0-9]{4,}$"
+        },
+        "block_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^blk_[0-9]{4,}$"
+          }
+        },
+        "content": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["info", "warning", "high"] },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

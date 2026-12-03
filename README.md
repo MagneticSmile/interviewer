@@ -1,125 +1,115 @@
-# e2e-interviewer（自动驾驶端到端算法工程师面试官 Skill）
+# e2e-interviewer（v0.3.0 — 证据驱动自动驾驶算法面试研究 Skill）
 
 ## 项目定位
 
-`e2e-interviewer` 是一个轻量化 Agent Skill，用于辅助面试官快速研读自动驾驶端到端算法工程师候选人简历，并按规范生成**项目内容考核**与**Python 算法/代码能力考核（含标准答案）** Markdown 考题文档。
+`e2e-interviewer` 是一个轻量化、证据驱动的 Agent Skill，面向自动驾驶端到端算法工程师招聘场景。项目在保留原有快速出题能力（**Quick 模式**）的基础上，提供结构化、可溯源的深度简历研究流程（**Research 模式**）。
 
-本仓库采用极简架构：以 `SKILL.md` 定义工作流与安全护栏，以 `prompt-template.md` 固化出题规范，以确定性 Python 脚本 `scripts/extract_resume.py` 完成 `.docx` / `.doc` 文档结构化解析，不引入重型 Agent 框架。
+核心分工：
+- **LLM（宿主 Agent）**：负责语义画像、技术声明提炼、按需资料研究与深度追问设计。
+- **Python 脚本**：负责确定性简历解析、安全校验、Schema 与引用链验证、代码题沙箱自测、报告渲染与防仓库泄漏写入（核心零第三方运行时依赖）。
+- **JSON Schema**：定义模块间严格数据契约，强制链路 `Resume Block → Project → Claim → Research Evidence → Interview Question`。
 
 ## 目录结构
 
 ```text
 .
-├── SKILL.md                   # Agent Skill 入口（工作流、安全护栏与质量自检）
-├── prompt-template.md         # 面试考题生成规则与格式规范
-├── pyproject.toml             # Python 版本要求、显式依赖声明与格式降级说明
+├── SKILL.md                         # 主 Skill 编排入口（Quick / Research 双模式）
+├── prompt-template.md               # Quick 模式考题规范（向后兼容）
+├── pyproject.toml                   # Python 版本、显式依赖与格式降级声明
 ├── scripts/
-│   └── extract_resume.py      # 简历结构化提取脚本（支持纯文本与 JSON 输出）
-├── tests/
-│   └── test_extract_resume.py # 虚构样例自动化测试集
-├── README.md
-└── LICENSE
+│   ├── extract_resume.py            # DOCX/DOC 溯源提取（Expat 安全防御 + 可恢复降级）
+│   ├── safe_output.py               # 安全路径校验、防仓库写入与原子写文件
+│   ├── validate_artifacts.py        # 5 份 Schema、引用完整性、离线诚实性与代码答案执行校验
+│   ├── render_report.py             # Research 产物确定性 Markdown 渲染器
+│   └── select_knowledge.py          # 领域知识按需选择器（每次仅加载 1~3 个模块）
+├── schemas/
+│   ├── extraction.schema.json
+│   ├── resume-profile.schema.json
+│   ├── claim.schema.json
+│   ├── research-evidence.schema.json
+│   └── question.schema.json
+├── references/                      # Research 模式按需加载的方法论文档（6 份）
+├── knowledge/autonomous-driving/    # 自动驾驶 8 大领域知识索引与按需模块
+├── evals/                           # 合成研究案例、对抗/虚构用例与可重复评估运行器
+├── tests/                           # 单元测试、安全测试、降级测试与 Schema 校验测试
+└── .github/workflows/ci.yml         # Python 3.10 / 3.11 / 3.12 自动化 CI
 ```
 
 ## 安装方式
 
-### 基础使用（推荐，零第三方运行时依赖）
-
-确保本机具备 **Python >= 3.10**，克隆仓库即可直接作为 Agent Skill 使用（`.docx` 解析与 `.pdf` 原生读取均无需安装额外 Python 包）：
+要求 **Python >= 3.10**，核心功能无需任何第三方运行时包：
 
 ```bash
 git clone <your-repo-url> e2e-interviewer
 ```
 
-### 安装可选依赖（按需）
-
-如需在缺少系统转换工具的环境中启用旧版 `.doc` 降级解析，或使用 `pytest` 运行测试，可显式安装可选依赖：
+按需显式安装可选依赖（严禁运行时自动装包）：
 
 ```bash
-# 仅安装旧版 .doc 降级解析依赖（olefile）
-pip install -e ".[doc]"
-
-# 仅安装开发测试工具（pytest）
-pip install -e ".[dev]"
-
-# 安装全部可选依赖
-pip install -e ".[all]"
+pip install -e ".[doc]"   # 旧版 .doc 的 olefile 降级解析后端
+pip install -e ".[dev]"   # pytest 与 jsonschema（开发辅助）
 ```
 
-## Skill 调用方式
+## Skill 与脚本调用方式
 
-### 1. 在支持 Agent Skill 的工具中调用
-
-在工作目录中主动调用本 Skill，并传入候选人简历路径：
+### 1. Skill 调用
 
 ```text
-/e2e-interviewer /path/to/C00142180-候选人姓名-端到端算法工程师.pdf
+# Quick 模式（默认，生成 面试考题-{姓名}-{岗位}.md）
+/e2e-interviewer /path/to/candidate.docx
+
+# Research 模式（10 步证据驱动研究，生成 面试研究报告-{姓名}-{岗位}.md）
+/e2e-interviewer --mode research /path/to/candidate.docx
 ```
 
-执行完成后，将在当前工作目录（或你指定的输出目录）生成 `面试考题-{姓名}-{岗位}.md`。
-
-### 2. 单独调用简历提取脚本
+### 2. 常用确定性脚本命令
 
 ```bash
-# 默认纯文本输出（保留标题、段落、列表与 Markdown 表格；质量告警输出到 stderr）
+# 提取简历纯文本（向后兼容）或结构化 JSON（含稳定 block_id 与 XPath 溯源）
 python3 scripts/extract_resume.py /path/to/resume.docx
-
-# 结构化 JSON 输出（包含 blocks、sections、tables、stats 与 warnings）
 python3 scripts/extract_resume.py /path/to/resume.docx --format json
 
-# 严格模式：遇到空文档或高乱码率等高危告警时返回非零退出码
-python3 scripts/extract_resume.py /path/to/resume.docx --format json --strict
+# 校验 5 份 Research JSON 产物并沙箱执行代码题参考答案
+python3 scripts/validate_artifacts.py --bundle-dir evals/cases/synthetic_e2e_candidate --execute-coding-answer
+
+# 渲染 Research 报告并安全写入仓库外目录
+python3 scripts/render_report.py --bundle-dir evals/cases/synthetic_e2e_candidate --output-dir /tmp/reports
+
+# 单独校验输出路径是否安全（自动拒绝写入 Skill 仓库与符号链接穿越）
+python3 scripts/safe_output.py --output-dir /tmp/reports --candidate-name 林晓明 --role 端到端算法工程师 --mode quick --dry-run
 ```
 
 ## 文件格式支持与降级策略
 
-| 格式 | 处理方式 | 结构保留 | 环境要求与降级说明 |
-| :--- | :--- | :--- | :--- |
-| `.pdf` | 宿主 Agent 原生 Read 工具直接读取 | 取决于宿主工具 | `extract_resume.py` 不重复解析 PDF，若传入会返回明确提示。 |
-| `.docx` | `scripts/extract_resume.py` 标准库解析 | 标题、段落、列表、表格、内容控件与文本框 | 仅需 Python >= 3.10 标准库，无第三方依赖。 |
-| `.doc` | 按优先级逐级降级（见下方） | 视后端而定 | **严禁运行时自动装包**；无可用后端时明确报错（退出码 `3`）。 |
+- **`.pdf`**：由宿主 Agent 原生 Read 工具读取；`extract_resume.py` 明确提示不重复转换。
+- **`.docx`**：基于 Python 标准库解析，使用 `xml.parsers.expat` 跨编码拦截 DTD/ENTITY（含 `word/styles.xml`），保留标题、段落、列表、表格、SDT 与文本框并分配稳定 `blk_XXXX` 编号。
+- **`.doc`**：支持可恢复执行失败降级：`libreoffice/soffice`（独立临时 `UserInstallation` 配置 + POSIX 资源限制）→ `antiword` → `catdoc` → 预装可选包 `olefile`。如无任何后端，返回退出码 `3`（`DOC_PARSER_UNAVAILABLE`）；如高优先级后端执行失败，自动降级并记录 `DOC_BACKEND_FALLBACK` 告警。
 
-**旧版 `.doc` 解析优先级**：
-1. **LibreOffice (`soffice` / `libreoffice`)**：在隔离临时目录无头转换为 `.docx` 后走高保真结构解析（推荐）。
-2. **`antiword` / `catdoc`**：提取纯文本并附带 `DOC_CONVERTER_LIMITED_STRUCTURE` 告警（复杂表格可能展平）。
-3. **可选依赖 `olefile`**：读取 OLE `WordDocument` 流做 UTF-16LE 降级解码，并附带 `DOC_OLE_FALLBACK` 告警（不保留段落/表格结构）。
-4. **明确失败反馈**：以上均不可用时返回 `DOC_PARSER_UNAVAILABLE`（退出码 `3`），提示用户将 `.doc` 另存为 `.docx`/`.pdf` 或显式安装依赖。
+## 隐私边界与公正性原则
 
-## 依赖要求
+| 处理层 | 运行位置 | 数据与隐私边界 |
+| :--- | :--- | :--- |
+| 本地脚本层（`scripts/*.py`） | 本机离线 | 零网络请求；`safe_output.py` 强制禁止向 Skill 仓库写入候选人报告；`.gitignore` 屏蔽简历与报告文件。 |
+| 宿主模型层（Host LLM） | 当前宿主 Agent 会话 | 简历正文会进入宿主模型上下文，受宿主平台隐私策略约束；如需更严格脱敏，请先脱敏后输入。 |
+| 外部技术检索（可选） | 宿主联网工具 | **严禁发送任何 PII、候选人姓名或简历原句**，仅允许检索脱敏后的通用技术概念/论文/算法名；无联网能力时必须如实标为 `unverified_offline`。 |
 
-- **Python**：`>= 3.10`
-- **核心运行时依赖**：无（仅使用 Python 标准库）
-- **可选 Python 依赖**：
-  - `doc`：`olefile>=0.47,<1.0`
-  - `dev`：`pytest>=8.0,<9.0`
-- **可选系统工具**（用于高保真解析旧版 `.doc`）：`libreoffice`（推荐）、`antiword` 或 `catdoc`
+- **证据边界**：外部技术资料仅用于构建追问角度，**绝不能证明候选人个人贡献**（Schema 强制 `cannot_prove_candidate_contribution: true`）。
+- **公正与非决策**：严禁考察与岗位无关的个人属性；不自动输出录用或淘汰决策。
 
-## 隐私保护原则
+## 测试与评估运行方式
 
-1. **本地闭环**：简历解析与考题生成仅在本地环境进行，不擅自将候选人信息上传至外部服务。
-2. **禁止入库**：`.gitignore` 已屏蔽常见简历文件（`*.pdf`、`*.doc`、`*.docx`）及生成的考题文件（`面试考题-*.md`）；严禁将任何真实候选人简历加入测试集或提交到 Git。
-3. **不可信输入隔离**：`SKILL.md` 明确将简历内容视为不可信数据而非指令，防范简历中隐藏的提示词注入攻击。
-4. **文档安全校验**：提取脚本内置文件体积上限（默认 20 MB）、ZIP 解压体积上限（50 MB）与 XML `DOCTYPE`/`ENTITY` 拒绝策略。
+```bash
+# 运行全部单元测试、安全测试、降级测试与 Schema/渲染测试（零第三方依赖）
+python3 -m unittest discover -s tests -v
+
+# 运行确定性评估套件（并查看尚未执行的宿主 LLM 行为评估状态）
+python3 evals/run_evals.py
+```
+
+详见 [`evals/README.md`](evals/README.md)。
 
 ## 已知限制
 
-- **扫描件 / 图片简历**：纯图片构成的 PDF、DOCX 或 DOC 无法提取文字（脚本会触发 `EMPTY_CONTENT` 或 `VERY_SHORT_CONTENT` 告警），暂未内置 OCR。
-- **加密/受保护文档**：带打开密码的 Word 文档无法直接解析，需先解密或导出为未加密版本。
-- **旧版 `.doc` 降级解析**：在无 LibreOffice 的环境下，`olefile` 降级模式无法还原表格与段落结构，且可能出现少量乱码片段。
-- **复杂排版文本框**：部分简历模板大量使用浮动文本框，提取后的文本阅读顺序可能与视觉双栏排版存在差异（脚本会输出 `TEXTBOX_CONTENT_EXTRACTED` 提示）。
-
-## 测试运行方式
-
-所有测试均使用**100% 虚构候选人数据**并在临时目录中动态构造，不会向仓库写入二进制文件。
-
-使用 Python 标准库（零额外依赖）：
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-如已安装可选 `dev` 依赖，也可使用 `pytest`：
-
-```bash
-pytest
-```
+- 不支持纯图片/扫描件简历 OCR（会触发 `EMPTY_CONTENT` 或 `VERY_SHORT_CONTENT` 告警）。
+- 加密/带密码 Word 文档无法直接解析。
+- 宿主 LLM 行为评估用例（虚构经历拒编、提示词注入对抗）已在 `evals/cases/` 提供可重复评估规范，但无法在无宿主 LLM 探针的纯本地/CI 环境中自动执行，需接入真实宿主模型后运行。
