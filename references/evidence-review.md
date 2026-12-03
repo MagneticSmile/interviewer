@@ -23,10 +23,11 @@ python3 "<skill_dir>/scripts/validate_artifacts.py" \
 ```
 
 校验器会自动验证：
-- **JSON Schema**：若已安装 `jsonschema` 则使用标准 `Draft202012Validator`；未安装时使用显式受限的 stdlib Draft 2020-12 子集校验器（遇不支持关键字立即报错，绝不静默跳过）。
+- **JSON Schema**：统一使用 Python 标准库实现的 Draft 2020-12 子集校验器；所有五份现有 Schema 中的约束均须由该实现支持。新增未支持关键字会明确报错，不静默忽略；不因安装了可选开发依赖而改变校验结果。
+- **Research Knowledge 记录**：`knowledge_loading_record` 必须存在，并须与当前 `claims.json`、`resume-profile.json` 及所声明预算重新运行确定性选择器所得记录完全一致。
 - **深度跨文档关联**：不仅检查 ID 存在，还检查 `Claim.source_block_ids ⊆ Project.source_block_ids`、`Question.project_id == target_claim.project_id`、`Question.source_block_ids` 与目标声明块有交集、`Evidence` 与题目共享 `claim_id`、`CodingAssessment.related_claim_ids` 归属 `related_project_ids`。
 - **语义与数值落盘**：检查 `Claim.source_quote`、`Question.source_excerpt` 与 `reported_metrics` 中的数值均真实存在于对应简历块原文中。
-- **知识可信度**：拦截将 `local_reference` 误标 `source_verified`、无有效出处却标 `source_verified`、或离线模式伪造外部 URL 的违规产物。
+- **知识可信度**：已登记 HTTPS 来源可离线引用，但 `source_id`、规范标题和 URL 必须精确匹配；未登记来源仅能在联网模式下以 HTTPS 和 `accessed_at` 记录。离线未核验条目必须无来源，`local_reference` 只能引用实际本地 Knowledge 文件。
 - **时间预算一致性**：核验环节时长求和等于总时长，且项目题与代码题预计用时不超出各自预算。
 - **代码执行状态（`scripts/restricted_exec.py`）**：当前版本未实现可信 OS 级隔离后端，因此参考答案与测试 harness 一律不执行，并标记 `SKIPPED_UNVERIFIED_NO_ISOLATION`。Python `-I`、临时目录、普通子进程或静态 AST 检查都不能单独构成安全沙箱；测试来源及独立复核要求仍须如实填写。
 

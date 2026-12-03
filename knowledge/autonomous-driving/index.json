@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.4.0",
+  "schema_version": "0.5.0",
   "domain_group": "autonomous-driving",
   "loading_policy": "on_demand_selector_required",
   "max_recommended_files_per_interview": 5,
@@ -9,7 +9,7 @@
     "max_total": 5,
     "max_chars": 18000
   },
-  "description": "Interviewer V0.4 Knowledge V2 索引。按技术声明与待核验缺口选择 L1/L2 文件，遵守文件数和字符预算；禁止全量加载。",
+  "description": "Interviewer V0.5 Knowledge V2 索引。按技术声明与待核验缺口选择 L1/L2 文件，遵守文件数和字符预算；禁止全量加载。",
   "domains": [
     {
       "domain_id": "e2e-planning",

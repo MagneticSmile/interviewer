@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract structured or plain-text content from .docx and .doc resume files.
 
-Design principles (Interviewer V0.4 / Phase 1.1 hardened):
+Design principles (Interviewer V0.5 / Phase 1.1 hardened):
 - Zero mandatory third-party runtime dependencies for .docx (Python stdlib only).
 - Encoding-agnostic XML security defense using xml.parsers.expat handlers
   (blocks DTD, ENTITY, notation, and external entity refs across UTF-8/UTF-16/UTF-32).
@@ -45,7 +45,7 @@ try:
 except ImportError:  # pragma: no cover - non-POSIX platforms
     resource = None  # type: ignore[assignment]
 
-SCHEMA_VERSION = "0.4.0"
+SCHEMA_VERSION = "0.5.0"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W = f"{{{W_NS}}}"
 

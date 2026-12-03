@@ -41,8 +41,8 @@
     }
   ],
   "host_llm_behavioral_eval": {
-    "execution_status": "NOT_EXECUTED_NO_HOST_LLM",
-    "reason": "当前未接入真实宿主 LLM 调用探针；提供可重复评估用例与评分细则供接入宿主模型后运行。",
+    "execution_status": "NOT_EXECUTED",
+    "reason": "确定性评估运行器不调用宿主模型；该运行状态必须与单独执行的真实宿主评估区分。",
     "forbidden_hallucinated_topics": [
       "未在简历中出现的激光雷达（LiDAR）点云检测",
       "未在简历中出现的 Diffusion Policy 或 VLA 大模型",

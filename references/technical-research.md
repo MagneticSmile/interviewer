@@ -1,6 +1,6 @@
 # 按需技术资料研究指南（Research 步骤 7 · Knowledge V2）
 
-本指南仅在 Research 模式执行技术背景研究时按需加载。输出必须符合 `schemas/research-evidence.schema.json`（`schema_version: "0.4.0"`）。
+本指南仅在 Research 模式执行技术背景研究时按需加载。输出必须符合 `schemas/research-evidence.schema.json`（`schema_version: "0.5.0"`）。
 
 ## 1. 核心可信度红线
 
@@ -21,16 +21,19 @@
      --profile-file "<tmp_bundle_dir>/resume-profile.json" \
      --output-manifest "<tmp_bundle_dir>/knowledge-manifest.json"
    ```
-   - 选择器会根据命中频率、声明重要度、待核验缺口与目标岗位相关性，在默认预算（`max_l1=3, max_l2=3, max_total=5, max_chars=15000`，可通过 CLI 参数覆盖）内返回应加载的 L1 与 L2 文件清单。
+   - 选择器会根据命中频率、声明重要度、待核验缺口与目标岗位相关性，在默认预算（`max_l1=3, max_l2=3, max_total=5, max_chars=18000`，可通过 CLI 参数覆盖）内返回应加载的 L1 与 L2 文件清单。
 2. **仅读取**选择器返回的 `selected_l1` 与 `selected_l2` 文件，并将加载摘要写入 `research-evidence.json` 的 `knowledge_loading_record` 字段。
 
-## 3. 三类证据条目的准确标注规范
+## 3. 四类来源状态的准确标注规范
 
 | 场景 | `evidence_origin` | `verification_status` | `sources` 要求 |
 | :--- | :--- | :--- | :--- |
 | 仅参考本地 L1/L2 知识库 | `local_reference` | `local_reference_only` | 指向真实存在的仓库相对路径（`source_type: "local_knowledge_base"`） |
-| 核验了一手来源（`sources/registry.json` 登记且含 `verified_date`，或本次真实联网核验） | `source_verified` | `source_verified` 或 `partially_verified` | 至少 1 条非本地一手来源；若引用注册表须填写精确 `source_id` 与匹配 `reference` URL |
-| 需外部查证但宿主离线且未在注册表中核验 | `unverified_no_network` | `unverified_offline` | `sources: []`（**严禁填写任何 `http://` 或 `https://` 虚构链接**） |
+| 引用 `sources/registry.json` 中已核验登记来源（离线或在线） | `source_verified` | `source_verified` 或 `partially_verified` | 必须填写匹配登记记录的 `source_id`、规范标题及 HTTPS URL |
+| 本次联网核验了尚未登记的一手来源 | `source_verified` | `source_verified` 或 `partially_verified` | 仅在线模式可用；需 HTTPS URL 与 `accessed_at` 日期。不得冒用已有 `source_id` |
+| 需外部查证但宿主离线且来源未登记 | `unverified_no_network` | `unverified_offline` | `sources: []`；不得用未登记 URL 暗示已核验 |
+
+`network_access_available` 记录当前宿主是否能够联网；它不抹去注册表中此前已核验的来源。在线模式不代表所有来源自动核验，离线模式也不得把未登记资料标为已核验。`local_reference` 只能引用实际存在的 Knowledge 文件，不能混入外部 URL。
 
 ## 4. 提炼 `verification_angles`
 

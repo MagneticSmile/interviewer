@@ -1,6 +1,6 @@
 # 技术声明提取、个人贡献与待验证问题指南（Research 步骤 4–6）
 
-本指南仅在 Research 模式执行步骤 4–6 时按需加载。输出必须符合 `schemas/claim.schema.json`（`schema_version: "0.4.0"`）。
+本指南仅在 Research 模式执行步骤 4–6 时按需加载。输出必须符合 `schemas/claim.schema.json`（`schema_version: "0.5.0"`）。
 
 ## 1. 什么是可核验的技术声明（Claim）
 

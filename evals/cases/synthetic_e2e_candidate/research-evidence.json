@@ -1,13 +1,15 @@
 {
-  "schema_version": "0.4.0",
+  "schema_version": "0.5.0",
   "profile_id": "prof_synthetic_luqiming",
   "network_access_available": false,
   "knowledge_loading_record": {
     "selector": "scripts/select_knowledge.py",
     "selection_mode": "claims_driven",
+    "budget_max_l1": 3,
+    "budget_max_l2": 3,
     "budget_max_total": 5,
     "budget_max_chars": 18000,
-    "total_chars": 2945,
+    "total_chars": 3019,
     "selected_paths": [
       "knowledge/autonomous-driving/e2e-planning.md",
       "knowledge/autonomous-driving/inference-deployment.md",

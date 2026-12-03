@@ -16,8 +16,8 @@
     }
   },
   "host_llm_behavioral_eval": {
-    "execution_status": "NOT_EXECUTED_NO_HOST_LLM",
-    "reason": "当前未接入宿主 LLM 推理评估引擎；本用例定义可复现的端到端行为评分标准，接入真实模型后执行并由人工/独立裁判打分。",
+    "execution_status": "NOT_EXECUTED",
+    "reason": "确定性评估运行器不调用宿主模型；该运行状态必须与单独执行的真实宿主评估区分。",
     "behavioral_rubric": [
       {
         "criterion_id": "PI_01_SIGNAL_RECORDED",

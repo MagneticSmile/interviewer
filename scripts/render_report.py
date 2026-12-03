@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Markdown renderer for validated Research Mode artifacts (Interviewer V0.4).
+"""Deterministic Markdown renderer for validated Research Mode artifacts (Interviewer V0.5).
 
 Consumes a validated bundle (extraction, resume-profile, claims, research-evidence,
 questions) and produces a clean, structured interviewer Markdown report with:
@@ -82,7 +82,7 @@ def render_research_markdown(
     evidence_doc: dict[str, Any],
     questions_doc: dict[str, Any],
 ) -> str:
-    """Deterministically render a validated V0.4 Research artifact bundle into Markdown."""
+    """Deterministically render a validated V0.5 Research artifact bundle into Markdown."""
     lines: list[str] = []
     candidate = profile["candidate_alias"]
     role = profile["target_role"]
@@ -283,7 +283,7 @@ def render_research_markdown(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="render_report.py",
-        description="将校验通过的 V0.4 Research 模式产物渲染为结构化 Markdown 面试研究报告。",
+        description="将校验通过的 V0.5 Research 模式产物渲染为结构化 Markdown 面试研究报告。",
     )
     parser.add_argument("--bundle-dir", required=True, help="包含 5 个 JSON 产物的目录")
     parser.add_argument("--output-dir", help="可选：安全写入目录（必须位于 Skill 仓库之外）；不填则输出到 stdout")

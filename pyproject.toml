@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "interviewer"
-version = "0.4.0"
-description = "自动驾驶端到端算法工程师证据驱动面试研究 Agent Skill（Quick + Research 双模式，Knowledge V2）"
+version = "0.5.0"
+description = "自动驾驶端到端算法工程师证据驱动面试 Skill（Quick + Research 双模式，Knowledge V2）"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -22,12 +22,10 @@ doc = [
 # 开发与自动化测试依赖（标准库 unittest 亦可零依赖运行全部测试）
 dev = [
   "pytest>=8.0,<9.0",
-  "jsonschema>=4.20,<5.0",
 ]
 all = [
   "olefile>=0.47,<1.0",
   "pytest>=8.0,<9.0",
-  "jsonschema>=4.20,<5.0",
 ]
 
 [tool.interviewer.format-support]

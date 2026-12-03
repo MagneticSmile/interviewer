@@ -1,4 +1,4 @@
-"""Automated tests for V0.4 Research Schemas, provenance integrity, offline honesty,
+"""Automated tests for V0.5 Research Schemas, provenance integrity, offline honesty,
 coding reference execution, deterministic report rendering, knowledge index, and eval runner.
 """
 
@@ -80,7 +80,7 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
         self.assertTrue(any("[grounding]" in e for e in errors))
 
     def test_offline_honesty_and_external_contribution_boundary_enforced(self) -> None:
-        # 1. Claiming external_verified or fake URL when network_access_available=false
+        # 1. An unregistered online citation cannot claim verification while offline.
         bad_offline = copy.deepcopy(self.bundle)
         bad_offline["evidence_doc"]["evidence_items"][0]["evidence_origin"] = "source_verified"
         bad_offline["evidence_doc"]["evidence_items"][0]["verification_status"] = "source_verified"
@@ -101,6 +101,70 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
         bad_const["evidence_doc"]["evidence_items"][0]["cannot_prove_candidate_contribution"] = False
         errs_const = va.validate_research_bundle(**bad_const)
         self.assertTrue(any("cannot_prove_candidate_contribution" in e for e in errs_const))
+
+    def test_registered_source_and_live_online_source_rules_are_consistent(self) -> None:
+        registry = json.loads(
+            (REPO_ROOT / "knowledge" / "autonomous-driving" / "sources" / "registry.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        registered = registry["sources"][0]
+
+        offline_registered = copy.deepcopy(self.bundle)
+        ev = offline_registered["evidence_doc"]["evidence_items"][0]
+        ev["evidence_origin"] = "source_verified"
+        ev["verification_status"] = "source_verified"
+        ev["sources"] = [
+            {
+                "source_id": registered["source_id"],
+                "title": registered["title"],
+                "source_type": "paper",
+                "reference": registered["url"],
+            }
+        ]
+        self.assertEqual(va.validate_research_bundle(**offline_registered), [])
+
+        online_unregistered = copy.deepcopy(self.bundle)
+        online_unregistered["evidence_doc"]["network_access_available"] = True
+        ev = online_unregistered["evidence_doc"]["evidence_items"][0]
+        ev["evidence_origin"] = "source_verified"
+        ev["verification_status"] = "source_verified"
+        ev["sources"] = [
+            {
+                "title": "Verified first-party paper",
+                "source_type": "paper",
+                "reference": "https://example.org/paper",
+                "accessed_at": "2026-12-03",
+            }
+        ]
+        self.assertEqual(va.validate_research_bundle(**online_unregistered), [])
+
+        bad_http = copy.deepcopy(online_unregistered)
+        bad_http["evidence_doc"]["evidence_items"][0]["sources"][0]["reference"] = (
+            "http://example.org/paper"
+        )
+        self.assertTrue(
+            any("[knowledge-trust]" in error for error in va.validate_research_bundle(**bad_http))
+        )
+
+    def test_research_requires_reproducible_knowledge_loading_record(self) -> None:
+        missing_record = copy.deepcopy(self.bundle)
+        del missing_record["evidence_doc"]["knowledge_loading_record"]
+        missing_errors = va.validate_research_bundle(**missing_record)
+        self.assertTrue(any("missing required field 'knowledge_loading_record'" in error for error in missing_errors))
+
+        forged_record = copy.deepcopy(self.bundle)
+        forged_record["evidence_doc"]["knowledge_loading_record"]["selected_paths"][0] = (
+            "knowledge/autonomous-driving/models/bevformer.md"
+        )
+        forged_errors = va.validate_research_bundle(**forged_record)
+        self.assertTrue(
+            any("does not match the deterministic selector output" in error for error in forged_errors)
+        )
+
+    def test_schema_subset_fails_closed_on_unsupported_keywords(self) -> None:
+        errors = va.validate_against_schema("candidate@example.com", {"type": "string", "format": "email"})
+        self.assertTrue(any("unsupported JSON Schema keyword 'format'" in error for error in errors))
 
     def test_fairness_and_non_decision_policy_guards(self) -> None:
         bad_fair = copy.deepcopy(self.bundle)
@@ -245,7 +309,7 @@ class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
         )
         self.assertEqual(code_eval["status"], "SKIPPED_UNVERIFIED_NO_ISOLATION")
         for b in eval_report["host_llm_behavioral_evaluations"]:
-            self.assertEqual(b["status"], "NOT_EXECUTED_NO_HOST_LLM")
+            self.assertEqual(b["status"], "NOT_EXECUTED")
 
 
 if __name__ == "__main__":

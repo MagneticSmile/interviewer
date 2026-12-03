@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interviewer.local/schemas/question.schema.json",
   "title": "Evidence-Driven Interview Question Set Artifact",
-  "description": "Structured interview questions with 30/45/60/90 min time budgets, verbatim excerpts, acceptable alternatives, conditional follow-ups, and multi-category Python coding assessment with independent test design (Interviewer V0.4).",
+  "description": "Structured interview questions with 30/45/60/90 min time budgets, verbatim excerpts, acceptable alternatives, conditional follow-ups, and multi-category Python coding assessment with independent test design (Interviewer V0.5).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.4.0"
+      "const": "0.5.0"
     },
     "profile_id": {
       "type": "string",

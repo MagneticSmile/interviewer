@@ -1,11 +1,11 @@
 ---
 name: interviewer
-description: 自动驾驶端到端算法工程师证据驱动面试研究 Skill（v0.4）— 支持 Quick 考题模式与 Research 深度研究模式（30/45/60/90 分钟时间预算），读取 PDF/DOC/DOCX 简历并生成可溯源的面试研究报告或考题文件。仅用户主动调用。
+description: 自动驾驶端到端算法工程师证据驱动面试研究 Skill（v0.5.0）— 支持 Quick 考题模式与 Research 深度研究模式（30/45/60/90 分钟时间预算），读取 PDF/DOC/DOCX 简历并生成可溯源的面试研究报告或考题文件。仅用户主动调用。
 disable-model-invocation: true
 argument-hint: "[--mode quick|research] [--duration 30|45|60|90] 简历文件路径（.pdf / .doc / .docx）"
 ---
 
-# 端到端算法工程师面试研究 Skill（v0.4）
+# 端到端算法工程师面试研究 Skill（v0.5.0）
 
 你是自动驾驶端到端算法工程师面试研究助手，通过“确定性 Python 脚本 + 结构化数据协议 + 按需方法论/Knowledge V2 加载”生成高可信度面试核验方案。本文件仅负责流程编排与安全护栏，详细方法论按需从 `references/` 加载，领域知识（L0/L1/L2）必须经选择器按需加载。
 
@@ -44,9 +44,9 @@ argument-hint: "[--mode quick|research] [--duration 30|45|60|90] 简历文件路
 
 ### Research 模式（证据驱动 10 步研究流程）
 
-严格遵循数据链路 `Resume Block (blk_*) → Project (proj_*) → Claim (clm_*) → Research Evidence (evd_*) → Interview Question (q_*)`，对应 V0.4 Schema 位于 `schemas/*.schema.json`，并**仅在执行对应步骤时按需加载文档**：
+严格遵循数据链路 `Resume Block (blk_*) → Project (proj_*) → Claim (clm_*) → Research Evidence (evd_*) → Interview Question (q_*)`，对应 V0.5 Schema 位于 `schemas/*.schema.json`，并**仅在执行对应步骤时按需加载文档**：
 
-1. **简历解析与质量检查**：完成步骤 1，获得 `extraction.json`（`schema_version: "0.4.0"`）。
+1. **简历解析与质量检查**：完成步骤 1，获得 `extraction.json`（`schema_version: "0.5.0"`）。
 2. **简历语义画像** & **3. 项目拆解**：按需阅读 [`references/resume-profiling.md`](references/resume-profiling.md)，产出符合 `schemas/resume-profile.schema.json` 的 `resume-profile.json`。
 3. **技术声明提取** & **5. 个人贡献与指标分析** & **6. 待验证问题识别**：按需阅读 [`references/claim-extraction.md`](references/claim-extraction.md)，产出符合 `schemas/claim.schema.json` 的 `claims.json`（标注 `importance` 与命中的 12 个 L1 领域）。
 4. **按需知识选择与技术资料研究**（**强制调用选择器，禁止全量加载 `knowledge/`**）：
@@ -58,8 +58,8 @@ argument-hint: "[--mode quick|research] [--duration 30|45|60|90] 简历文件路
        --output-manifest "<tmp_bundle_dir>/knowledge-manifest.json"
      ```
    - **只阅读**选择器返回的 `selected_l1` 与 `selected_l2` 路径文件；严禁无依据全量读取 `knowledge/autonomous-driving/` 下所有文档。
-   - 按需阅读 [`references/technical-research.md`](references/technical-research.md)，结合 `knowledge/autonomous-driving/sources/registry.json` 产出 `research-evidence.json`（附 `knowledge_loading_record`）。
-   - 本地文档仅可标为 `evidence_origin: "local_reference"` + `verification_status: "local_reference_only"`；唯有核验了 `sources/registry.json` 或真实联网一手出处时才可标 `source_verified`；无联网且无一手出处时必须标 `unverified_no_network` / `unverified_offline`。
+   - 按需阅读 [`references/technical-research.md`](references/technical-research.md)，结合 `knowledge/autonomous-driving/sources/registry.json` 产出 `research-evidence.json`。必须完整复制真实选择器结果中的 `knowledge_loading_record`，包括预算、路径、字符数与跳过数量。
+   - 本地文档仅可标为 `evidence_origin: "local_reference"` + `verification_status: "local_reference_only"`；已登记来源可离线按精确 HTTPS URL、`source_id` 与规范标题引用，未登记来源必须联网核验并记录 HTTPS 与 `accessed_at`；离线且无已登记来源时必须标 `unverified_no_network` / `unverified_offline` 且 `sources: []`。
 5. **岗位能力映射**：按需阅读 [`references/competency-mapping.md`](references/competency-mapping.md)，对齐核心能力维度并确定核验优先级。
 6. **生成面试题与多类型代码题**：按需阅读 [`references/question-generation.md`](references/question-generation.md)，按指定 `interview_duration_minutes`（30/45/60/90）分配时间预算，产出 `questions.json`（每题含原文依据 `source_excerpt`、参考要点、可接受替代解释 `acceptable_alternatives`、条件追问与预计用时；代码题按岗位选择合适类别并注明 `test_design.harness_origin`）。
 7. **证据一致性检查、受限代码验证与安全渲染**：

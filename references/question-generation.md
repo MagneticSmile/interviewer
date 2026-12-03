@@ -1,6 +1,6 @@
 # 面试题、时间预算与多类型代码题生成指南（Research 步骤 9）
 
-本指南仅在 Research 模式生成结构化面试问题与代码考核题时按需加载。输出必须符合 `schemas/question.schema.json`（`schema_version: "0.4.0"`）。
+本指南仅在 Research 模式生成结构化面试问题与代码考核题时按需加载。输出必须符合 `schemas/question.schema.json`（`schema_version: "0.5.0"`）。
 
 ## 1. 面试时间预算规划（30 / 45 / 60 / 90 分钟）
 
@@ -48,6 +48,7 @@
   - `independent_verifier` / `curated_benchmark`：由独立验证者或审核基准提供的测试用例。
   - `same_model_generated`：由同一模型与参考答案一同生成的断言；此时必须设 `independent_review_required: true`，**不得仅因自生成断言通过就认定参考答案完全无误**。
 - `test_cases_summary` 至少覆盖常规样例、边界/退化输入与数值/不变量检验。
+- 生成后须逐项对照题目约束静态复核参考答案，并手工重算示例输入输出；并列规则若针对完整结果（如路径或序列），不得用局部索引比较代替全局规则。自生成样例与断言不能证明答案正确。
 
 ## 4. 公平性与非决策声明
 

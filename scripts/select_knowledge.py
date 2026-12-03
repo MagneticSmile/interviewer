@@ -99,7 +99,7 @@ def _resolve_budget(
         "max_l1": int(max_l1 if max_l1 is not None else defaults.get("max_l1", 3)),
         "max_l2": int(max_l2 if max_l2 is not None else defaults.get("max_l2", 3)),
         "max_total": int(max_total if max_total is not None else defaults.get("max_total", 5)),
-        "max_chars": int(max_chars if max_chars is not None else defaults.get("max_chars", 15000)),
+        "max_chars": int(max_chars if max_chars is not None else defaults.get("max_chars", 18000)),
     }
     for key, val in budget.items():
         if val < 0:
@@ -417,9 +417,20 @@ def select_knowledge_from_claims(
         _try_add(item, selected_l1, budget["max_l1"])
 
     selected_all = selected_l1 + selected_l2
+    knowledge_loading_record = {
+        "selector": "scripts/select_knowledge.py",
+        "selection_mode": "claims_driven",
+        "selected_paths": [item["relative_path"] for item in selected_all],
+        "budget_max_l1": budget["max_l1"],
+        "budget_max_l2": budget["max_l2"],
+        "budget_max_total": budget["max_total"],
+        "budget_max_chars": budget["max_chars"],
+        "total_chars": total_chars,
+        "skipped_count": len(skipped),
+    }
 
     return {
-        "schema_version": "0.4.0",
+        "schema_version": "0.5.0",
         "selector": "scripts/select_knowledge.py",
         "selection_mode": "claims_driven",
         "loading_policy": index.get("loading_policy", "on_demand_selector_required"),
@@ -431,6 +442,7 @@ def select_knowledge_from_claims(
         "skipped_due_to_budget": skipped,
         "total_files_selected": total_files,
         "total_chars": total_chars,
+        "knowledge_loading_record": knowledge_loading_record,
         "reliability_notice": "All files selected from knowledge/ are local_reference only and never upgrade claims to source_verified.",
     }
 
@@ -531,7 +543,7 @@ def main(argv: list[str] | None = None) -> int:
             selected = select_knowledge_files(args.domains, max_files=args.max_files)
             payload = {
                 "ok": True,
-                "schema_version": "0.4.0",
+                "schema_version": "0.5.0",
                 "selector": "scripts/select_knowledge.py",
                 "selection_mode": "explicit_domains",
                 "selected": selected,

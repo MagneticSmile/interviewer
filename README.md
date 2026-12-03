@@ -1,4 +1,4 @@
-# interviewer V0.4.0
+# interviewer V0.5.0
 
 ## 项目定位
 
@@ -48,7 +48,7 @@ git clone <your-repo-url> interviewer
 
 ```bash
 pip install -e ".[doc]"   # 旧版 .doc 的 olefile 降级解析后端
-pip install -e ".[dev]"   # pytest 与 jsonschema（开发辅助）
+pip install -e ".[dev]"   # pytest（可选开发辅助）
 ```
 
 ## Skill 与脚本调用方式
@@ -113,5 +113,5 @@ python3 evals/run_evals.py
 
 - 不支持纯图片/扫描件简历 OCR（会触发 `EMPTY_CONTENT` 或 `VERY_SHORT_CONTENT` 告警）。
 - 加密/带密码 Word 文档无法直接解析。
-- 宿主 LLM 行为评估用例（虚构经历拒编、提示词注入对抗）已在 `evals/cases/` 提供可重复评估规范，但无法在无宿主 LLM 探针的纯本地/CI 环境中自动执行，需接入真实宿主模型后运行。
+- 宿主 LLM 行为评估用例（虚构经历拒编、提示词注入对抗）位于 `evals/cases/`；确定性 CI 不调用模型，真实宿主工作流须单独执行并如实记录。
 - 代码题参考答案与测试断言不是沙箱；本版本没有可信 OS 隔离后端，确定性评估不会执行这些代码，验证状态保持为未验证。

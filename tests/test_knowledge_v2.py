@@ -36,7 +36,7 @@ class KnowledgeV2IntegrityTests(unittest.TestCase):
         self.registry_map = {s["source_id"]: s for s in self.registry["sources"]}
 
     def test_source_registry_fields_and_uniqueness(self) -> None:
-        self.assertEqual(self.registry["schema_version"], "0.4.0")
+        self.assertEqual(self.registry["schema_version"], "0.5.0")
         sources = self.registry["sources"]
         self.assertGreaterEqual(len(sources), 14)
 
@@ -54,7 +54,7 @@ class KnowledgeV2IntegrityTests(unittest.TestCase):
             self.assertGreaterEqual(len(item["scope"]), 1)
 
     def test_l0_index_references_existing_l1_l2_files_and_valid_sources(self) -> None:
-        self.assertEqual(self.index["schema_version"], "0.4.0")
+        self.assertEqual(self.index["schema_version"], "0.5.0")
         self.assertEqual(len(self.index["domains"]), 12)
         self.assertGreaterEqual(len(self.index["cards"]), 8)
 
@@ -123,15 +123,15 @@ class KnowledgeV2IntegrityTests(unittest.TestCase):
         self.assertIn("禁止将其截断采样步骤泛化", dd_doc)
         self.assertIn("切勿把该机制泛化", gp_doc)
 
-        # 4. Unsupported magic fixed percentages/timings removed from old docs
+        # 4. Unsupported fixed event ratio removed from the existing L1 document.
         data_doc = (KNOWLEDGE_DIR / "data-training.md").read_text(encoding="utf-8")
-        self.assertNotIn("20%-30%", data_doc)
+        self.assertNotIn("低于 2%~3%", data_doc)
 
 
 class ClaimDrivenKnowledgeSelectionTests(unittest.TestCase):
     def _sample_diffusion_claims(self) -> tuple[dict, dict]:
         claims_doc = {
-            "schema_version": "0.4.0",
+            "schema_version": "0.5.0",
             "profile_id": "prof_test_001",
             "claims": [
                 {

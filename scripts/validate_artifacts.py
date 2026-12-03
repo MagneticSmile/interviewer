@@ -11,8 +11,9 @@ Validates:
 3. Grounding check: claim source_quote must appear in the referenced resume block text
    (detects fabricated experience / hallucinated quotes).
 4. Research boundary invariants:
+   - Registered HTTPS sources can be used offline; unregistered external sources require online access.
+   - Local references and unverified offline topics have separate source/status rules.
    - External evidence cannot prove candidate contribution (const true).
-   - When network_access_available is false, no item may claim external_verified or fake URLs.
    - Questions referencing unverified_offline evidence must set uses_unverified_research = true.
 5. Fairness & non-decision invariants:
    - Flags protected personal attribute terms in questions or automated hire/reject verdicts.
@@ -28,6 +29,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +39,7 @@ KNOWLEDGE_DIR = REPO_ROOT / "knowledge" / "autonomous-driving"
 REGISTRY_PATH = KNOWLEDGE_DIR / "sources" / "registry.json"
 
 from restricted_exec import verify_reference_answer
+from select_knowledge import select_knowledge_from_claims
 
 SCHEMA_FILES = {
     "extraction": SCHEMAS_DIR / "extraction.schema.json",
@@ -55,7 +58,56 @@ PROHIBITED_PERSONAL_ATTRIBUTE_PATTERNS = [
     re.compile(r"(?:婚育|婚姻状况|是否已婚|生子计划|生育计划|宗教信仰|政治面貌|民族成分|年龄歧视)"),
 ]
 
-URL_PATTERN = re.compile(r"^https?://", re.IGNORECASE)
+HTTPS_URL_PATTERN = re.compile(r"^https://", re.IGNORECASE)
+
+SCHEMA_METADATA_KEYS = {"$schema", "$id", "title", "description"}
+SCHEMA_KEYWORDS = {
+    "additionalProperties",
+    "const",
+    "enum",
+    "items",
+    "maximum",
+    "minimum",
+    "minItems",
+    "minLength",
+    "pattern",
+    "properties",
+    "required",
+    "type",
+}
+
+
+def _unsupported_schema_keywords(schema: Any, path: str = "$schema") -> list[str]:
+    if isinstance(schema, list):
+        return [
+            error
+            for idx, item in enumerate(schema)
+            for error in _unsupported_schema_keywords(item, f"{path}[{idx}]")
+        ]
+    if not isinstance(schema, dict):
+        return []
+
+    errors = [
+        f"{path}: unsupported JSON Schema keyword '{key}'"
+        for key in schema
+        if key not in SCHEMA_KEYWORDS
+        and key not in SCHEMA_METADATA_KEYS
+        and key not in {"$defs", "$ref"}
+    ]
+    if "additionalProperties" in schema and not isinstance(schema["additionalProperties"], bool):
+        errors.append(f"{path}.additionalProperties: only boolean values are supported")
+    if "items" in schema and not isinstance(schema["items"], dict):
+        errors.append(f"{path}.items: only object schemas are supported")
+    if "properties" in schema and not isinstance(schema["properties"], dict):
+        errors.append(f"{path}.properties: expected an object")
+    for key in ("$defs", "properties"):
+        entries = schema.get(key, {})
+        if isinstance(entries, dict):
+            for name, child in entries.items():
+                errors.extend(_unsupported_schema_keywords(child, f"{path}.{key}.{name}"))
+    if "items" in schema:
+        errors.extend(_unsupported_schema_keywords(schema["items"], f"{path}.items"))
+    return errors
 
 
 def load_schema(schema_name: str) -> dict[str, Any]:
@@ -102,7 +154,11 @@ def validate_against_schema(
     path: str = "$",
 ) -> list[str]:
     """Validate JSON-compatible Python data against a Draft 2020-12 schema subset."""
-    root = root_schema or schema
+    root = schema if root_schema is None else root_schema
+    if root_schema is None:
+        unsupported = _unsupported_schema_keywords(schema)
+        if unsupported:
+            return unsupported
     errors: list[str] = []
 
     if "$ref" in schema:
@@ -173,6 +229,16 @@ def _block_text(block: dict[str, Any]) -> str:
 
 def _normalize_whitespace(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _is_valid_date(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def validate_research_bundle(
@@ -298,7 +364,7 @@ def validate_research_bundle(
                         f"is not grounded in referenced blocks {claim['source_block_ids']}"
                     )
 
-    # 6. Research Evidence -> Claim integrity + offline honesty & contribution boundary
+    # 6. Research Evidence -> Claim integrity + contribution boundary
     network_available = bool(evidence_doc["network_access_available"])
     evidence_map: dict[str, dict[str, Any]] = {}
     for ev in evidence_doc["evidence_items"]:
@@ -314,30 +380,6 @@ def validate_research_bundle(
         if ev.get("cannot_prove_candidate_contribution") is not True:
             errors.append(f"[policy] evidence {eid} must assert cannot_prove_candidate_contribution=true")
 
-        if not network_available:
-            if ev["evidence_origin"] == "external_verified":
-                errors.append(
-                    f"[offline-honesty] evidence {eid} claims external_verified while network_access_available=false"
-                )
-            for src in ev["sources"]:
-                if URL_PATTERN.match(src["reference"]):
-                    errors.append(
-                        f"[offline-honesty] evidence {eid} cites external URL {src['reference']!r} while offline"
-                    )
-
-        if ev["evidence_origin"] == "unverified_no_network" and ev["verification_status"] != "unverified_offline":
-            errors.append(
-                f"[offline-honesty] evidence {eid} has origin=unverified_no_network "
-                f"but verification_status={ev['verification_status']!r}"
-            )
-
-        if ev["verification_status"] == "unverified_offline":
-            for src in ev["sources"]:
-                if URL_PATTERN.match(src["reference"]):
-                    errors.append(
-                        f"[offline-honesty] unverified_offline evidence {eid} must not fabricate external URLs"
-                    )
-
     # 6a. Knowledge credibility and selected-file provenance.
     registry_by_id: dict[str, dict[str, Any]] = {}
     if not REGISTRY_PATH.is_file():
@@ -351,8 +393,8 @@ def validate_research_bundle(
         if not isinstance(registry_doc, dict):
             errors.append("[knowledge-trust] source registry root must be an object")
             registry_doc = {}
-        if registry_doc.get("schema_version") != "0.4.0":
-            errors.append("[knowledge-trust] source registry schema_version must be 0.4.0")
+        if registry_doc.get("schema_version") != "0.5.0":
+            errors.append("[knowledge-trust] source registry schema_version must be 0.5.0")
         for item in registry_doc.get("sources", []):
             if (
                 not isinstance(item, dict)
@@ -364,93 +406,130 @@ def validate_research_bundle(
             sid = item["source_id"]
             if sid in registry_by_id:
                 errors.append(f"[knowledge-trust] duplicate source_id in registry: {sid}")
+            if not isinstance(item.get("title"), str) or not item["title"].strip():
+                errors.append(f"[knowledge-trust] registry source {sid} has no title")
+            if not HTTPS_URL_PATTERN.match(item["url"]):
+                errors.append(f"[knowledge-trust] registry source {sid} must use HTTPS")
+            if not _is_valid_date(item.get("verified_date")):
+                errors.append(f"[knowledge-trust] registry source {sid} has invalid verified_date")
+            if not isinstance(item.get("scope"), list) or not item["scope"]:
+                errors.append(f"[knowledge-trust] registry source {sid} must declare a non-empty scope")
             registry_by_id[sid] = item
 
     for ev in evidence_doc["evidence_items"]:
         eid = ev["evidence_id"]
         origin = ev["evidence_origin"]
         status = ev["verification_status"]
+        sources = ev["sources"]
+        local_sources: list[dict[str, Any]] = []
+        external_sources: list[dict[str, Any]] = []
+        registered_external_sources: list[dict[str, Any]] = []
+
+        for src in sources:
+            reference = src["reference"]
+            source_id = src.get("source_id")
+            is_local = src["source_type"] == "local_knowledge_base"
+            is_external = reference.lower().startswith(("http://", "https://"))
+
+            if is_local:
+                local_sources.append(src)
+                knowledge_path = (REPO_ROOT / reference).resolve()
+                if (
+                    source_id
+                    or not knowledge_path.is_relative_to(KNOWLEDGE_DIR.resolve())
+                    or not knowledge_path.is_file()
+                ):
+                    errors.append(
+                        f"[knowledge-trust] evidence {eid} has invalid local knowledge reference: "
+                        f"{reference}"
+                    )
+            elif is_external:
+                external_sources.append(src)
+                if not HTTPS_URL_PATTERN.match(reference):
+                    errors.append(
+                        f"[knowledge-trust] evidence {eid} must not cite non-HTTPS URL: {reference!r}"
+                    )
+
+            if source_id:
+                if source_id not in registry_by_id:
+                    errors.append(f"[knowledge-trust] evidence {eid} cites unknown source_id: {source_id}")
+                elif reference != registry_by_id[source_id]["url"]:
+                    errors.append(
+                        f"[knowledge-trust] evidence {eid} source_id {source_id} "
+                        "does not match its registry URL"
+                    )
+                elif src["title"] != registry_by_id[source_id]["title"]:
+                    errors.append(
+                        f"[knowledge-trust] evidence {eid} title does not match registered "
+                        f"source {source_id}"
+                    )
+                elif HTTPS_URL_PATTERN.match(reference):
+                    registered_external_sources.append(src)
+
         if origin == "local_reference" and status != "local_reference_only":
             errors.append(
                 f"[knowledge-trust] evidence {eid} is local_reference "
                 f"but has verification_status={status!r}"
             )
-        if origin == "local_reference" and not any(
-            src["source_type"] == "local_knowledge_base" for src in ev["sources"]
-        ):
+        if origin == "local_reference" and (not local_sources or external_sources):
             errors.append(
-                f"[knowledge-trust] local_reference evidence {eid} must cite a local knowledge file"
+                f"[knowledge-trust] local_reference evidence {eid} must cite local knowledge files only"
             )
+
         if origin == "source_verified":
-            if not network_available or status not in {"source_verified", "partially_verified"}:
+            if status not in {"source_verified", "partially_verified"}:
                 errors.append(
-                    f"[knowledge-trust] evidence {eid} claims source_verified without "
-                    "network access and matching verification_status"
+                    f"[knowledge-trust] evidence {eid} source_verified origin has "
+                    f"verification_status={status!r}"
                 )
-            if not any(
-                URL_PATTERN.match(src["reference"])
-                and src.get("source_id") in registry_by_id
-                and src["reference"] == registry_by_id[src["source_id"]]["url"]
-                for src in ev["sources"]
+            live_sources = [
+                src
+                for src in external_sources
+                if src not in registered_external_sources
+                and network_available
+                and _is_valid_date(src.get("accessed_at"))
+            ]
+            if not registered_external_sources and not live_sources:
+                errors.append(
+                    f"[knowledge-trust] evidence {eid} needs a matching registered HTTPS source "
+                    "or a live HTTPS source with accessed_at while online"
+                )
+            if not network_available and any(
+                src not in registered_external_sources for src in external_sources
             ):
                 errors.append(
-                    f"[knowledge-trust] evidence {eid} needs an HTTPS citation "
-                    "with a source_id in the registry"
+                    f"[offline-honesty] evidence {eid} cites an unregistered external source while offline"
                 )
-        if origin == "unverified_no_network" and (
-            network_available or status != "unverified_offline"
-        ):
+
+        if origin == "unverified_no_network":
+            if network_available or status != "unverified_offline" or sources:
+                errors.append(
+                    f"[offline-honesty] evidence {eid} must be unverified_offline with no sources "
+                    "when no network source was verified"
+                )
+        elif status == "unverified_offline":
             errors.append(
-                f"[knowledge-trust] evidence {eid} must remain unverified_offline "
-                "when no network source was verified"
+                f"[offline-honesty] evidence {eid} has unverified_offline status "
+                "but evidence_origin is not unverified_no_network"
             )
 
-        for src in ev["sources"]:
-            source_id = src.get("source_id")
-            if source_id and source_id not in registry_by_id:
-                errors.append(
-                    f"[knowledge-trust] evidence {eid} cites unknown source_id: {source_id}"
-                )
-            elif source_id and src["reference"] != registry_by_id[source_id]["url"]:
-                errors.append(
-                    f"[knowledge-trust] evidence {eid} source_id {source_id} "
-                    "does not match its registry URL"
-                )
-            if src["source_type"] == "local_knowledge_base":
-                knowledge_path = (REPO_ROOT / src["reference"]).resolve()
-                if (
-                    not knowledge_path.is_relative_to(KNOWLEDGE_DIR.resolve())
-                    or not knowledge_path.is_file()
-                ):
-                    errors.append(
-                        f"[knowledge-trust] evidence {eid} has invalid local knowledge reference: "
-                        f"{src['reference']}"
-                    )
-
-    loading_record = evidence_doc.get("knowledge_loading_record")
-    if loading_record:
-        selected_paths = loading_record["selected_paths"]
-        if len(selected_paths) > loading_record["budget_max_total"]:
-            errors.append("[knowledge-trust] knowledge_loading_record exceeds budget_max_total")
-        if len(set(selected_paths)) != len(selected_paths):
-            errors.append("[knowledge-trust] knowledge_loading_record contains duplicate paths")
-        for rel_path in selected_paths:
-            resolved = (REPO_ROOT / rel_path).resolve()
-            if not resolved.is_relative_to(KNOWLEDGE_DIR.resolve()) or not resolved.is_file():
-                errors.append(f"[knowledge-trust] selected knowledge path is invalid: {rel_path}")
-        actual_chars = 0
-        for rel_path in selected_paths:
-            resolved = (REPO_ROOT / rel_path).resolve()
-            if resolved.is_relative_to(KNOWLEDGE_DIR.resolve()) and resolved.is_file():
-                actual_chars += len(resolved.read_text(encoding="utf-8"))
-        if loading_record.get("total_chars") != actual_chars:
+    loading_record = evidence_doc["knowledge_loading_record"]
+    try:
+        expected_loading_record = select_knowledge_from_claims(
+            claims_doc,
+            profile_doc=profile,
+            max_l1=loading_record["budget_max_l1"],
+            max_l2=loading_record["budget_max_l2"],
+            max_total=loading_record["budget_max_total"],
+            max_chars=loading_record["budget_max_chars"],
+        )["knowledge_loading_record"]
+    except (KeyError, ValueError, FileNotFoundError, OSError) as exc:
+        errors.append(f"[knowledge-trust] cannot reproduce Knowledge selection: {exc}")
+    else:
+        if loading_record != expected_loading_record:
             errors.append(
-                f"[knowledge-trust] knowledge_loading_record total_chars "
-                f"{loading_record.get('total_chars')} != selected file total {actual_chars}"
+                "[knowledge-trust] knowledge_loading_record does not match the deterministic selector output"
             )
-        max_chars = loading_record.get("budget_max_chars")
-        if max_chars is not None and actual_chars > max_chars:
-            errors.append("[knowledge-trust] knowledge_loading_record exceeds budget_max_chars")
 
     # 7. Questions -> Project, Claim, Block, Evidence integrity + fairness/non-decision guards
     question_ids: set[str] = set()
@@ -619,7 +698,7 @@ def load_bundle_from_dir(bundle_dir: Path) -> dict[str, dict[str, Any]]:
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="validate_artifacts.py",
-        description="校验 Interviewer V0.4 产物的 Schema、证据关联、可信度与时间预算。",
+        description="校验 Interviewer V0.5 产物的 Schema、证据关联、可信度与时间预算。",
     )
     parser.add_argument("--bundle-dir", required=True, help="包含 5 个 JSON 产物文件的目录")
     parser.add_argument(

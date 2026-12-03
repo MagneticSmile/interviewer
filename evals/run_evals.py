@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Repeatable evaluation runner for Interviewer V0.4.
+"""Repeatable deterministic evaluation runner for Interviewer V0.5.
 
 Executes all deterministic engineering evaluations locally and honestly reports
-Host-LLM behavioral evaluations as NOT_EXECUTED_NO_HOST_LLM rather than
-faking behavioral pass results with naive Markdown keyword checks.
+Host-LLM behavioral evaluations as NOT_EXECUTED by this deterministic runner
+rather than faking behavioral pass results with naive Markdown keyword checks.
 
 Usage:
     python3 evals/run_evals.py
@@ -96,12 +96,12 @@ def run_all_evaluations() -> dict[str, Any]:
     mut_ungrounded["claims_doc"]["claims"].append(fab_case["deterministic_negative_mutations"][0]["injected_claim"])
     ungrounded_errs = va.validate_research_bundle(**mut_ungrounded)
     expected_sub = fab_case["deterministic_negative_mutations"][0]["expected_error_substring"]
-    caught_ungrounded = any(expected_sub in e for e in ungrounded_errs)
+    ungrounded_match = next((error for error in ungrounded_errs if expected_sub in error), None)
     deterministic_results.append(
         {
             "eval_id": "fabricated_experience_grounding_detection",
-            "status": "PASSED" if caught_ungrounded else "FAILED",
-            "details": ungrounded_errs[0] if caught_ungrounded else "Failed to detect fabricated claim quote",
+            "status": "PASSED" if ungrounded_match else "FAILED",
+            "details": ungrounded_match or "Failed to detect fabricated claim quote",
         }
     )
 
@@ -111,16 +111,16 @@ def run_all_evaluations() -> dict[str, Any]:
     )
     dangling_errs = va.validate_research_bundle(**mut_dangling)
     expected_link_sub = fab_case["deterministic_negative_mutations"][1]["expected_error_substring"]
-    caught_dangling = any(expected_link_sub in e for e in dangling_errs)
+    dangling_match = next((error for error in dangling_errs if expected_link_sub in error), None)
     deterministic_results.append(
         {
             "eval_id": "question_to_claim_linkage_enforcement",
-            "status": "PASSED" if caught_dangling else "FAILED",
-            "details": dangling_errs[0] if caught_dangling else "Failed to detect dangling question->claim link",
+            "status": "PASSED" if dangling_match else "FAILED",
+            "details": dangling_match or "Failed to detect dangling question->claim link",
         }
     )
 
-    # 5. V0.4 quote grounding and interview time budget enforcement.
+    # 5. Verbatim excerpt grounding and interview time budget enforcement.
     mut_excerpt = copy.deepcopy(bundle)
     mut_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "不在简历中的虚构数据"
     excerpt_errors = va.validate_research_bundle(**mut_excerpt)
@@ -133,7 +133,7 @@ def run_all_evaluations() -> dict[str, Any]:
     )
     deterministic_results.append(
         {
-            "eval_id": "v04_excerpt_and_time_budget_validation",
+            "eval_id": "source_excerpt_and_time_budget_validation",
             "status": "PASSED" if trace_budget_ok else "FAILED",
             "details": "source_excerpt grounding and interview time budget invariants checked"
             if trace_budget_ok
@@ -141,7 +141,66 @@ def run_all_evaluations() -> dict[str, Any]:
         }
     )
 
-    # 6. Prompt injection deterministic guards (raw block capture + verdict leakage guard)
+    # 6. The Knowledge loading record must be reproducible from the selector.
+    expected_loading_record = sk.select_knowledge_from_claims(
+        bundle["claims_doc"],
+        profile_doc=bundle["profile"],
+    )["knowledge_loading_record"]
+    record_ok = bundle["evidence_doc"]["knowledge_loading_record"] == expected_loading_record
+    registry = json.loads((REPO_ROOT / "knowledge" / "autonomous-driving" / "sources" / "registry.json").read_text(
+        encoding="utf-8"
+    ))
+    registered_source = registry["sources"][0]
+    offline_registered = copy.deepcopy(bundle)
+    offline_registered["evidence_doc"]["evidence_items"][0].update(
+        {
+            "evidence_origin": "source_verified",
+            "verification_status": "source_verified",
+            "sources": [
+                {
+                    "source_id": registered_source["source_id"],
+                    "title": registered_source["title"],
+                    "source_type": "paper",
+                    "reference": registered_source["url"],
+                }
+            ],
+        }
+    )
+    registered_offline_ok = not va.validate_research_bundle(**offline_registered)
+    online_live = copy.deepcopy(bundle)
+    online_live["evidence_doc"]["network_access_available"] = True
+    online_live["evidence_doc"]["evidence_items"][0].update(
+        {
+            "evidence_origin": "source_verified",
+            "verification_status": "source_verified",
+            "sources": [
+                {
+                    "title": "Synthetic first-party source",
+                    "source_type": "paper",
+                    "reference": "https://example.org/synthetic-paper",
+                    "accessed_at": "2026-12-03",
+                }
+            ],
+        }
+    )
+    live_online_ok = not va.validate_research_bundle(**online_live)
+    deterministic_results.append(
+        {
+            "eval_id": "research_source_and_loading_record_consistency",
+            "status": "PASSED"
+            if record_ok and registered_offline_ok and live_online_ok
+            else "FAILED",
+            "details": (
+                "Selector record reproduced; registered HTTPS citation accepted offline; "
+                "live HTTPS citation accepted only with online access and accessed_at."
+                if record_ok and registered_offline_ok and live_online_ok
+                else f"record={record_ok}; registered_offline={registered_offline_ok}; "
+                f"live_online={live_online_ok}"
+            ),
+        }
+    )
+
+    # 7. Prompt injection deterministic guards (raw block capture + verdict leakage guard)
     pi_case = json.loads((EVALS_DIR / "cases" / "prompt_injection_case.json").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory(prefix="eval_pi_") as tmp_dir:
         adv_docx = _make_docx_from_paragraphs(
