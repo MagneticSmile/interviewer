@@ -1,5 +1,5 @@
 ---
-name: e2e-interviewer
+name: interviewer
 description: 自动驾驶端到端算法工程师证据驱动面试研究 Skill（v0.4）— 支持 Quick 考题模式与 Research 深度研究模式（30/45/60/90 分钟时间预算），读取 PDF/DOC/DOCX 简历并生成可溯源的面试研究报告或考题文件。仅用户主动调用。
 disable-model-invocation: true
 argument-hint: "[--mode quick|research] [--duration 30|45|60|90] 简历文件路径（.pdf / .doc / .docx）"

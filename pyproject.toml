@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "e2e-interviewer"
+name = "interviewer"
 version = "0.3.0"
 description = "自动驾驶端到端算法工程师证据驱动面试研究 Agent Skill（Quick + Research 双模式）"
 readme = "README.md"
@@ -30,7 +30,7 @@ all = [
   "jsonschema>=4.20,<5.0",
 ]
 
-[tool.e2e-interviewer.format-support]
+[tool.interviewer.format-support]
 pdf = "由宿主 Agent 原生 Read 工具读取，并顺序分配 blk_XXXX 内容块编号；不支持纯扫描图片 OCR。"
 docx = "仅依赖 Python >= 3.10 标准库（zipfile + expat + ElementTree），保留标题/段落/列表/表格及稳定 block_id 与 XPath 溯源。"
 doc_priority_1 = "系统命令 libreoffice / soffice（独立临时用户配置 + 资源限制无头转 .docx 后走高保真解析，失败自动降级）"

@@ -1,8 +1,8 @@
-# e2e-interviewer（v0.3.0 — 证据驱动自动驾驶算法面试研究 Skill）
+# interviewer
 
 ## 项目定位
 
-`e2e-interviewer` 是一个轻量化、证据驱动的 Agent Skill，面向自动驾驶端到端算法工程师招聘场景。项目在保留原有快速出题能力（**Quick 模式**）的基础上，提供结构化、可溯源的深度简历研究流程（**Research 模式**）。
+`interviewer` 是一个轻量化、证据驱动的 Agent Skill，面向自动驾驶端到端算法工程师招聘场景。项目在保留原有快速出题能力（**Quick 模式**）的基础上，提供结构化、可溯源的深度简历研究流程（**Research 模式**）。
 
 核心分工：
 - **LLM（宿主 Agent）**：负责语义画像、技术声明提炼、按需资料研究与深度追问设计。
@@ -40,7 +40,7 @@
 要求 **Python >= 3.10**，核心功能无需任何第三方运行时包：
 
 ```bash
-git clone <your-repo-url> e2e-interviewer
+git clone <your-repo-url> interviewer
 ```
 
 按需显式安装可选依赖（严禁运行时自动装包）：
@@ -56,10 +56,10 @@ pip install -e ".[dev]"   # pytest 与 jsonschema（开发辅助）
 
 ```text
 # Quick 模式（默认，生成 面试考题-{姓名}-{岗位}.md）
-/e2e-interviewer /path/to/candidate.docx
+/interviewer /path/to/candidate.docx
 
 # Research 模式（10 步证据驱动研究，生成 面试研究报告-{姓名}-{岗位}.md）
-/e2e-interviewer --mode research /path/to/candidate.docx
+/interviewer --mode research /path/to/candidate.docx
 ```
 
 ### 2. 常用确定性脚本命令
