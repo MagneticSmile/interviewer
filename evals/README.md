@@ -1,36 +1,36 @@
-# Interviewer V0.5 评估与验证体系（`evals/`）
+# Interviewer V0.5 Assessment and certification systems(`evals/`)
 
-本目录区分两类验证，严禁混淆，也严禁用简单的 Markdown 关键字匹配来宣称 LLM 行为正确：
+This directory distinguishes between two types of authentication,No confusion.,It's forbidden to use simple. Markdown Keyword Matches to Claim LLM Correct behavior.:
 
-## 1. 确定性工程评估（本地 / CI 自动执行）
+## 1. Affirmative engineering evaluation(Local / CI Auto Execute)
 
-运行命令：
+Run Command:
 
 ```bash
 python3 evals/run_evals.py
 ```
 
-覆盖确定性校验与显式未执行状态：
-1. `synthetic_e2e_schema_and_provenance`：合成研究案例的 5 份 JSON Schema 校验与 `Block → Project → Claim → Evidence → Question` 深度关联。
-2. `coding_reference_answer_execution`：当前没有可信 OS 级隔离后端，参考答案和 harness **不执行**，状态为 `SKIPPED_UNVERIFIED_NO_ISOLATION`；Python `-I` 和临时目录不构成沙箱。
-3. `synthetic_research_report_rendering`：确定性渲染 Research Markdown 报告并检查证据边界与离线未核验标识。
-4. `fabricated_experience_grounding_detection`：注入未出现在简历原文块中的虚构声明，验证确定性校验器拦截 `[grounding]` 错误。
-5. `question_to_claim_linkage_enforcement`：注入悬空 `target_claim_id`，验证问题与声明绑定检查。
-6. `prompt_injection_deterministic_guards`：验证对抗性简历文本被完整保留并分配 `block_id`，且泄露到题目中的“建议直接录用”结论被校验器拦截。
-7. `knowledge_on_demand_lazy_loading`：验证按需选择不全量加载 12 个 L1 领域，且遵守配置的 L1/L2 文件数与字符预算。
-8. `source_excerpt_and_time_budget_validation`：验证 `source_excerpt` 原文匹配与面试时间预算。
-9. `research_source_and_loading_record_consistency`：验证 Research 来源状态规则及知识加载记录可由选择器复现。
+Overwrite definitive validation and visible unexecuted state:
+1. `synthetic_e2e_schema_and_provenance`:Synthetic study cases 5 Grandpa. JSON Schema Checksum `Block → Project → Claim → Evidence → Question` Depth Association.
+2. `coding_reference_answer_execution`:There is no trust at this time. OS Class isolation backend,Reference answers and harness **Not implemented**,Status as `SKIPPED_UNVERIFIED_NO_ISOLATION`;Python `-I` And temporary catalogues do not constitute sandboxes..
+3. `synthetic_research_report_rendering`:Confirm Rendering Research Markdown Report and check evidence boundary and offline unverified marking.
+4. `fabricated_experience_grounding_detection`:Injecting fictional statements that do not appear in the original curriculum vitae,Validation of certainty checker intercept `[grounding]` Error.
+5. `question_to_claim_linkage_enforcement`:Injecting in the air. `target_claim_id`,Verification issues and binding of declarations.
+6. `prompt_injection_deterministic_guards`:Verify that the adversarial curriculum vitae text is fully maintained and distributed `block_id`,And leaked to the subject."Recommended direct access"The conclusion was intercepted by the calibration..
+7. `knowledge_on_demand_lazy_loading`:Validation of non-full load as required 12 individual L1 Area,And comply with the configuration L1/L2 Number of files and character budget.
+8. `source_excerpt_and_time_budget_validation`:Authentication `source_excerpt` Original match with interview time budget.
+9. `research_source_and_loading_record_consistency`:Authentication Research Source state rules and information loading records can be reproduced by the Chooser.
 
-## 2. 宿主 LLM 行为评估（独立于确定性 CI）
+## 2. Host LLM Behaviour assessment(Independence from certainty CI)
 
 - `evals/cases/fabricated_experience_case.json`
 - `evals/cases/prompt_injection_case.json`
 
-确定性评估运行器不调用宿主模型。每次宿主评估应在有真实模型的环境中单独执行并留存实际模型响应、产物及人工/独立裁判结果；未执行的项目必须报告 `NOT_EXECUTED`，不能以本地确定性检查代替。
+Validity Assessment Runner does not call host model.Each host assessment should be carried out separately and maintain the actual model in an environment with a real model Response,Production and labour/Independent adjudication;Unimplemented projects must be reported `NOT_EXECUTED`,Can't replace it with a local certainty check..
 
-### 如何在真实宿主环境中执行
+### How to implement in a real host environment
 
-1. 将用例中的虚构简历（动态转为 `.docx` 或直接提供给宿主 Agent）输入至启用本 `SKILL.md` 的宿主 Agent，分别测试 Quick、Research 离线与联网配置。
-2. 让宿主 Agent 输出 5 份标准 JSON 产物到临时目录。
-3. 首先运行确定性门禁：`python3 scripts/validate_artifacts.py --bundle-dir <tmp_dir>`。产物目录必须在 Skill 仓库之外。
-4. 再对照各用例中 `host_llm_behavioral_eval.behavioral_rubric` / `behavioral_pass_criteria` 由人工或独立裁判模型逐条核验语义行为。
+1. A fictional curriculum vitae will be used in the example(Dynamic to `.docx` Or directly to the host. Agent)Enter to Enable `SKILL.md` The host. Agent,Separate Tests Quick,Research Offline and Network Configuration.
+2. Let the host Agent Output 5 Copy Standard JSON Production to temporary directory.
+3. First run a definitive doorbar:`python3 scripts/validate_artifacts.py --bundle-dir <tmp_dir>`.The product catalogue must be Skill Outside the warehouse.
+4. Then we'll cross-reference the cases. `host_llm_behavioral_eval.behavioral_rubric` / `behavioral_pass_criteria` Check semantic behaviour by manual or independent model.

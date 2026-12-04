@@ -33,40 +33,40 @@ class TestSafeOutput(unittest.TestCase):
 
     def test_filename_sanitization_and_mode_prefixes(self) -> None:
         self.assertEqual(
-            so.build_report_filename(" ../林晓明/ ", "端到端:算法*工程师?", mode="quick"),
-            "面试考题-林晓明-端到端算法工程师.md",
+            so.build_report_filename(" ../Lin Xiaoming/ ", "End to End:Algebra*Engineer?", mode="quick"),
+            "Interviews-Lin Xiaoming-End-to-end algorithm engineer.md",
         )
         self.assertEqual(
             so.build_report_filename("", "CON", mode="research"),
-            "面试研究报告-候选人-端到端算法工程师.md",
+            "Interview studies-Candidates-End-to-end algorithm engineer.md",
         )
 
     def test_refuses_writing_inside_skill_repo_directly_or_via_symlink(self) -> None:
         for forbidden_dir in (REPO_ROOT, REPO_ROOT / "scripts", REPO_ROOT / "tests"):
             with self.assertRaises(so.UnsafeOutputPathError) as ctx:
-                so.resolve_safe_output_path(forbidden_dir, "林晓明", "规控算法工程师")
+                so.resolve_safe_output_path(forbidden_dir, "Lin Xiaoming", "Control algorithm engineer")
             self.assertEqual(ctx.exception.code, "FORBIDDEN_REPO_WRITE")
 
         # Symlink pointing inside the Skill repo must also be rejected
         symlink_dir = Path(self._tmp.name) / "repo_link"
         os.symlink(REPO_ROOT, symlink_dir)
         with self.assertRaises(so.UnsafeOutputPathError) as link_ctx:
-            so.resolve_safe_output_path(symlink_dir, "林晓明", "规控算法工程师")
+            so.resolve_safe_output_path(symlink_dir, "Lin Xiaoming", "Control algorithm engineer")
         self.assertEqual(link_ctx.exception.code, "FORBIDDEN_REPO_WRITE")
 
     def test_atomic_write_and_collision_suffixing(self) -> None:
-        p1 = so.write_safe_output("# report 1\n", self.out_dir, "林晓明", "端到端规划工程师", mode="research")
-        self.assertEqual(p1.name, "面试研究报告-林晓明-端到端规划工程师.md")
+        p1 = so.write_safe_output("# report 1\n", self.out_dir, "Lin Xiaoming", "End-to-end planning engineer", mode="research")
+        self.assertEqual(p1.name, "Interview studies-Lin Xiaoming-End-to-end planning engineer.md")
         self.assertEqual(p1.read_text(encoding="utf-8"), "# report 1\n")
 
-        p2 = so.write_safe_output("# report 2\n", self.out_dir, "林晓明", "端到端规划工程师", mode="research")
-        self.assertEqual(p2.name, "面试研究报告-林晓明-端到端规划工程师-2.md")
+        p2 = so.write_safe_output("# report 2\n", self.out_dir, "Lin Xiaoming", "End-to-end planning engineer", mode="research")
+        self.assertEqual(p2.name, "Interview studies-Lin Xiaoming-End-to-end planning engineer-2.md")
         self.assertEqual(p1.read_text(encoding="utf-8"), "# report 1\n")
         self.assertEqual(p2.read_text(encoding="utf-8"), "# report 2\n")
 
         with self.assertRaises(so.UnsafeOutputPathError) as err_ctx:
             so.resolve_safe_output_path(
-                self.out_dir, "林晓明", "端到端规划工程师", mode="research", conflict="error"
+                self.out_dir, "Lin Xiaoming", "End-to-end planning engineer", mode="research", conflict="error"
             )
         self.assertEqual(err_ctx.exception.code, "OUTPUT_ALREADY_EXISTS")
 
@@ -80,8 +80,8 @@ class TestSafeOutput(unittest.TestCase):
             path = so.write_safe_output(
                 content,
                 self.out_dir,
-                "并发候选人",
-                "规划工程师",
+                "And hand over the candidates.",
+                "Planning Engineer",
                 mode="research",
             )
             return path, content
@@ -126,9 +126,9 @@ class TestSafeOutput(unittest.TestCase):
                 "--output-dir",
                 str(self.out_dir),
                 "--candidate-name",
-                "林晓明",
+                "Lin Xiaoming",
                 "--role",
-                "感知算法工程师",
+                "Sensory algorithm engineer",
                 "--mode",
                 "quick",
                 "--dry-run",
@@ -140,7 +140,7 @@ class TestSafeOutput(unittest.TestCase):
         self.assertEqual(ok_proc.returncode, 0, ok_proc.stderr)
         payload = json.loads(ok_proc.stdout)
         self.assertTrue(payload["ok"])
-        self.assertTrue(payload["output_path"].endswith("面试考题-林晓明-感知算法工程师.md"))
+        self.assertTrue(payload["output_path"].endswith("Interviews-Lin Xiaoming-Sensory algorithm engineer.md"))
 
         bad_proc = subprocess.run(
             [
@@ -149,9 +149,9 @@ class TestSafeOutput(unittest.TestCase):
                 "--output-dir",
                 str(REPO_ROOT),
                 "--candidate-name",
-                "林晓明",
+                "Lin Xiaoming",
                 "--role",
-                "感知算法工程师",
+                "Sensory algorithm engineer",
                 "--dry-run",
             ],
             capture_output=True,

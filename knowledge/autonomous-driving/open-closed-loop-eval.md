@@ -1,21 +1,21 @@
-# 开环与闭环评估（open-closed-loop-eval）
+# Open and closed loop assessment(open-closed-loop-eval)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **开环与闭环指标背离**：开环 L2 / ADE / FDE 仅度量单步预测与人类录制轨迹的几何距离，无法反映自车执行轨迹后的状态演化与安全边界；业界普遍观察到“开环 L2 下降但闭环碰撞率上升”的现象（如盲目拟合自车历史速度导致惯性追尾）。
-- **非反应式与交互式评估**：NAVSIM 是基于数据的非反应式仿真基准；其 PDMS 及组成指标衡量该基准定义下的规划表现，不等同于周边交通参与者会响应自车动作的交互式闭环仿真。CARLA 等平台可以配置交互式交通参与者，但是否构成交互评估取决于实际场景和 agent 配置。
-- **评测环境与指标口径**：碰撞、可行驶区域、TTC、舒适度与通行进度等指标须按具体基准定义解释。日志回放、NAVSIM 的非反应式仿真和带反应式 agent 的闭环仿真并非同一评测设置，不能仅凭指标名称互相推断。
-- **实车接管里程（MPI）口径**：需核实统计范围（城区/高速/固定测试路线/泛化道路）、接管定义（安全接管 vs 体验接管）与对比周期。
+- **Open & Closed Circumference**:Open L2 / ADE / FDE Measuring the geometry of one-step predictions and human recording tracks only,Unable to reflect the evolution of the state after the vehicle's implementation trajectory and the security boundary;It's a common industry observation."Open L2 Declined, but close-ring collision rate increased."The phenomenon(If blindly designed to match a car's historical speed leads to inertia.).
+- **Non-reactive and interactive assessments**:NAVSIM Non-reactive simulation baseline based on data;Other PDMS and component indicators to measure planning performance under this baseline definition,It's not the same as an interactive closed-ring simulation of a self-movement by a nearby traffic participant..CARLA The platform will be able to configure interactive traffic participants.,But whether or not to constitute an interactive assessment depends on the actual scene and agent Configure.
+- **Assessment of the environment and indicators**:Collision,Viable area.,TTC,Indicators such as comfort and progress of access need to be explained by specific baseline definitions.Log Replay,NAVSIM Non-reactive simulation and reaction agent The closed ring simulation is not the same rating settings,It's not just an indicator name..
+- **Take over the mileage.(MPI)caliber**:Need to verify statistical coverage(Urban/Speed/Fixed test route/Broadening roads),Taking over definition(Take over. vs Experience taking over.)Compare cycle.
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 仅报告“城区 MPI 提升 42%”，未说明测试总里程、路线是否固定、是否为同一测试团队及是否排除非算法接管。
-- 将开环碰撞率（Open-loop Collision）混称为闭环仿真碰撞率。
+- Report only"Urban MPI Raise 42%",Total miles not specified,Is the route fixed?,Whether or not to be the same test team and to exclude non-calculator takeover.
+- Clock collision rate(Open-loop Collision)It's called a closed ring simulation collision rate..
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 你在迭代中遇到过哪些“开环 L2 变好但闭环指标变差”的具体案例？根因定位与修复方式是什么？
-2. 你们的闭环仿真中周边他车是纯 Log-replay 还是带交互反应模型？这给评测结论带来了哪些偏差？
-3. 简历中 MPI 提升 42% 的统计总里程、测试场景分布和接管判定口径分别是什么？
+1. What have you met in the trajectories?"Open L2 Better, but worse."Specific cases?What's the rooting and repair method??
+2. His car is pure. Log-replay Or an interactive reaction model??What's the deviation from the evaluation??
+3. Curricula vitae MPI Raise 42% The total mileage of statistics,Test the scene distribution and take over the caliber.?

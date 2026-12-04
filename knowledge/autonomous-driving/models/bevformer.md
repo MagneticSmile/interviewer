@@ -1,7 +1,7 @@
-# BEVFormer 模型卡片（model_bevformer）
+# BEVFormer Model card(model_bevformer)
 
-> `local_reference`：仅用于区分方法与形成追问，不用于证明个人实现。
+> `local_reference`:Use only for distinguishing between methods and formation of queries,Not to be used to prove personal fulfilment.
 
-- 参考：`src_bevformer`，BEVFormer: Learning Bird's-Eye-View Representation from Multi-Camera Images via Spatiotemporal Transformers。
-- 关注 BEV 查询、空间交叉注意力和时序信息融合；细节按论文版本核对。
-- 追问坐标投影、位姿补偿、遮挡表现、计算成本及与其他视图变换方案的取舍。
+- References:`src_bevformer`,BEVFormer: Learning Bird's-Eye-View Representation from Multi-Camera Images via Spatiotemporal Transformers.
+- Attention BEV Question,Space cross-focus and time-series information integration;The details are checked by the paper version..
+- Ask for coordinates.,Position compensation,Cover your performance.,Costing and trade-offs with other view variants.

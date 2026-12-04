@@ -132,13 +132,13 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
     if isinstance(max_size_mb, bool) or not isinstance(max_size_mb, (int, float)):
         raise ResumeExtractionError(
             code="INVALID_ARGUMENT",
-            message=f"max_size_mb 必须为有限正数，当前值: {max_size_mb!r}",
+            message=f"max_size_mb It has to be positive.,Current value [p]: {max_size_mb!r}",
             exit_code=EXIT_INPUT_ERROR,
         )
     if not math.isfinite(max_size_mb) or max_size_mb <= 0:
         raise ResumeExtractionError(
             code="INVALID_ARGUMENT",
-            message=f"max_size_mb 必须为有限正数（拒绝 NaN/Inf/非正值），当前值: {max_size_mb}",
+            message=f"max_size_mb It has to be positive.(Reject NaN/Inf/Inactive),Current value [p]: {max_size_mb}",
             exit_code=EXIT_INPUT_ERROR,
         )
 
@@ -146,13 +146,13 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
     if not path.exists():
         raise ResumeExtractionError(
             code="FILE_NOT_FOUND",
-            message=f"文件不存在: {path}",
+            message=f"File does not exist: {path}",
             exit_code=EXIT_INPUT_ERROR,
         )
     if not path.is_file():
         raise ResumeExtractionError(
             code="NOT_A_FILE",
-            message=f"路径不是普通文件: {path}",
+            message=f"Path is not a normal file: {path}",
             exit_code=EXIT_INPUT_ERROR,
         )
 
@@ -161,8 +161,8 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
         raise ResumeExtractionError(
             code="UNSUPPORTED_EXTENSION",
             message=(
-                f"本脚本不处理 PDF 文件（{path.name}）。"
-                "请直接使用原生 PDF 读取工具读取，或先转换为 .docx。"
+                f"This script is not processed PDF Documentation({path.name})."
+                "Please use the original. PDF Read Tool Read,or convert first to .docx."
             ),
             exit_code=EXIT_INPUT_ERROR,
         )
@@ -170,8 +170,8 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
         raise ResumeExtractionError(
             code="UNSUPPORTED_EXTENSION",
             message=(
-                f"不支持的文件格式 '{ext or '(无扩展名)'}'（{path.name}）。"
-                "仅支持 .docx 与 .doc 文件。"
+                f"Unsupported File Format '{ext or '(No extension)'}'({path.name})."
+                "Support only .docx with .doc Documentation."
             ),
             exit_code=EXIT_INPUT_ERROR,
         )
@@ -181,14 +181,14 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
     except OSError as exc:
         raise ResumeExtractionError(
             code="IO_ERROR",
-            message=f"无法读取文件元信息: {path} ({exc})",
+            message=f"Could not close temporary folder: %s: {path} ({exc})",
             exit_code=EXIT_INPUT_ERROR,
         ) from exc
 
     if file_size == 0:
         raise ResumeExtractionError(
             code="EMPTY_FILE",
-            message=f"文件大小为 0 字节，无法解析: {path.name}",
+            message=f"File Size 0 Bytes,Unable to parse: {path.name}",
             exit_code=EXIT_INPUT_ERROR,
         )
 
@@ -198,7 +198,7 @@ def validate_input_file(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_
         raise ResumeExtractionError(
             code="FILE_TOO_LARGE",
             message=(
-                f"文件体积过大（{size_mb:.2f} MB），超过安全上限 {max_size_mb:.1f} MB: {path.name}"
+                f"It's too big.({size_mb:.2f} MB),Over the security ceiling {max_size_mb:.1f} MB: {path.name}"
             ),
             exit_code=EXIT_INPUT_ERROR,
         )
@@ -220,7 +220,7 @@ def _safe_parse_xml(raw_bytes: bytes, entry_name: str) -> ET.Element:
             security_reason.append(kind)
             raise ResumeExtractionError(
                 code="SECURITY_ERROR",
-                message=f"检测到不安全的 XML {kind} 声明（{entry_name}），已拒绝解析。",
+                message=f"Unsafe detected. XML {kind} Statement({entry_name}),Parsing denied.",
                 exit_code=EXIT_INPUT_ERROR,
             )
 
@@ -242,12 +242,12 @@ def _safe_parse_xml(raw_bytes: bytes, entry_name: str) -> ET.Element:
         if security_reason:
             raise ResumeExtractionError(
                 code="SECURITY_ERROR",
-                message=f"检测到不安全的 XML {security_reason[0]} 声明（{entry_name}），已拒绝解析。",
+                message=f"Unsafe detected. XML {security_reason[0]} Statement({entry_name}),Parsing denied.",
                 exit_code=EXIT_INPUT_ERROR,
             ) from exc
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"文档内部 XML 损坏，无法解析（{entry_name}）: {exc}",
+            message=f"Internal Document XML Damage,Unable to parse({entry_name}): {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -256,7 +256,7 @@ def _safe_parse_xml(raw_bytes: bytes, entry_name: str) -> ET.Element:
     except ET.ParseError as exc:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"文档内部 XML 损坏，无法解析（{entry_name}）: {exc}",
+            message=f"Internal Document XML Damage,Unable to parse({entry_name}): {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -268,7 +268,7 @@ def _read_zip_member_safely(zf: zipfile.ZipFile, member_name: str) -> bytes:
     except KeyError as exc:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"无效的 .docx 文件：缺少必需部件 '{member_name}'。",
+            message=f"Invalid .docx Documentation:Missing essential parts '{member_name}'.",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -276,8 +276,8 @@ def _read_zip_member_safely(zf: zipfile.ZipFile, member_name: str) -> bytes:
         raise ResumeExtractionError(
             code="DECOMPRESSED_SIZE_EXCEEDED",
             message=(
-                f"文档内部部件 '{member_name}' 解压体积超过安全上限"
-                f"（{MAX_DECOMPRESSED_XML_BYTES // (1024 * 1024)} MB）。"
+                f"Internal Part of Document '{member_name}' Pressure size exceeded safety limit"
+                f"({MAX_DECOMPRESSED_XML_BYTES // (1024 * 1024)} MB)."
             ),
             exit_code=EXIT_INPUT_ERROR,
         )
@@ -287,14 +287,14 @@ def _read_zip_member_safely(zf: zipfile.ZipFile, member_name: str) -> bytes:
     except (zipfile.BadZipFile, RuntimeError, OSError) as exc:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"读取 .docx 内部部件 '{member_name}' 失败，文件可能已损坏或加密: {exc}",
+            message=f"Read .docx Internal Widget '{member_name}' Failed,The file may be corrupted or encrypted: {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
     if len(data) > MAX_DECOMPRESSED_XML_BYTES:
         raise ResumeExtractionError(
             code="DECOMPRESSED_SIZE_EXCEEDED",
-            message=f"文档内部部件 '{member_name}' 实际解压大小超过安全上限。",
+            message=f"Internal Part of Document '{member_name}' Actual decompression in excess of safety limit.",
             exit_code=EXIT_INPUT_ERROR,
         )
     return data
@@ -305,12 +305,14 @@ def _heading_level_from_name(name: str) -> int | None:
     normalized = name.strip().lower()
     if not normalized:
         return None
-    if normalized in {"title", "标题"}:
+    if normalized == "title":
         return 1
-    if normalized in {"subtitle", "副标题"}:
+    if normalized == "title 2":
+        return 2
+    if normalized in {"subtitle", "subheading"}:
         return 2
 
-    match = re.match(r"^(?:heading|标题|toc)\s*([1-6])$", normalized)
+    match = re.match(r"^(?:heading|Title|toc)\s*([1-6])$", normalized)
     if match:
         return int(match.group(1))
     return None
@@ -337,7 +339,7 @@ def _parse_styles_map(zf: zipfile.ZipFile) -> tuple[dict[str, int], list[Quality
             QualityWarning(
                 code="STYLES_PARSE_DEGRADED",
                 severity="warning",
-                message=f"word/styles.xml 解析失败，已降级为基于样式 ID 推断标题层级: {exc.message}",
+                message=f"word/styles.xml Parsing failed,Downgraded to Style Based ID Infer Title Level: {exc.message}",
             )
         )
         return style_levels, warnings
@@ -603,7 +605,7 @@ def _evaluate_quality_warnings(
             QualityWarning(
                 code="EMPTY_CONTENT",
                 severity="high",
-                message="未提取到任何有效文字内容（文档可能为空，或为纯图片/扫描件）。",
+                message="No valid text extracted(Document may be empty,Or a pure picture./Scan).",
             )
         )
         return warnings
@@ -614,8 +616,8 @@ def _evaluate_quality_warnings(
                 code="VERY_SHORT_CONTENT",
                 severity="warning",
                 message=(
-                    f"提取出的有效字符数过少（仅 {non_ws_count} 字），"
-                    "可能存在图片简历未识别或文档内容不完整。"
+                    f"Too few active characters extracted(Only {non_ws_count} Word),"
+                    "There may be photo biographical information unrecognized or incomplete document contents."
                 ),
             )
         )
@@ -633,8 +635,8 @@ def _evaluate_quality_warnings(
                 code="HIGH_GARBLED_RATIO",
                 severity="high",
                 message=(
-                    f"检测到较高比例的异常/乱码字符（{garbled_ratio:.1%}），"
-                    "建议将原文档另存为标准 .docx 或 .pdf 后重新解析。"
+                    f"A higher percentage of anomalies detected/Uncoded Character({garbled_ratio:.1%}),"
+                    "Suggest saving the original document as a standard .docx or .pdf Resolved after."
                 ),
             )
         )
@@ -649,7 +651,7 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
     except (zipfile.BadZipFile, OSError) as exc:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"无法打开 .docx 压缩包（文件可能损坏或并非真实 DOCX 格式）: {exc}",
+            message=f"Unable to open .docx Compressor Package(The file may be damaged or not true DOCX Format): {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -662,7 +664,7 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
     if body is None:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message="无效的 .docx 文件：word/document.xml 中缺少 <w:body> 节点。",
+            message="Invalid .docx Documentation:word/document.xml Missing <w:body> Nodes.",
             exit_code=EXIT_RUNTIME_ERROR,
         )
 
@@ -758,8 +760,8 @@ def extract_docx(path: Path, file_size: int, parser_name: str = "docx_xml") -> E
                 code="TEXTBOX_CONTENT_EXTRACTED",
                 severity="info",
                 message=(
-                    f"检测到并提取了 {textbox_count} 段 Word 文本框内容，"
-                    "其阅读顺序可能与原始排版略有差异。"
+                    f"It's been detected and extracted. {textbox_count} Paragraph Word Text Box Contents,"
+                    "The reading order may differ slightly from the original layout."
                 ),
             )
         )
@@ -871,7 +873,7 @@ def _extract_doc_via_libreoffice(path: Path, file_size: int, soffice_bin: str) -
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise ResumeExtractionError(
                 code="DOC_CONVERSION_FAILED",
-                message=f"调用 LibreOffice 转换 .doc 失败: {exc}",
+                message=f"Call LibreOffice Convert .doc Failed: {exc}",
                 exit_code=EXIT_RUNTIME_ERROR,
             ) from exc
 
@@ -880,7 +882,7 @@ def _extract_doc_via_libreoffice(path: Path, file_size: int, soffice_bin: str) -
             stderr_msg = (proc.stderr or proc.stdout or "").strip()
             raise ResumeExtractionError(
                 code="DOC_CONVERSION_FAILED",
-                message=f"LibreOffice 转换 .doc 失败（退出码 {proc.returncode}）: {stderr_msg}",
+                message=f"LibreOffice Convert .doc Failed(Exit Code {proc.returncode}): {stderr_msg}",
                 exit_code=EXIT_RUNTIME_ERROR,
             )
 
@@ -910,7 +912,7 @@ def _extract_doc_via_cli_tool(
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ResumeExtractionError(
             code="DOC_CONVERSION_FAILED",
-            message=f"调用 {tool_name} 解析 .doc 失败: {exc}",
+            message=f"Call {tool_name} Parsing .doc Failed: {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -918,7 +920,7 @@ def _extract_doc_via_cli_tool(
         stderr_msg = (proc.stderr or "").strip()
         raise ResumeExtractionError(
             code="DOC_CONVERSION_FAILED",
-            message=f"{tool_name} 无法解析 .doc 文件（退出码 {proc.returncode}）: {stderr_msg}",
+            message=f"{tool_name} Unable to parse .doc Documentation(Exit Code {proc.returncode}): {stderr_msg}",
             exit_code=EXIT_RUNTIME_ERROR,
         )
 
@@ -930,7 +932,7 @@ def _extract_doc_via_cli_tool(
             code="DOC_CONVERTER_LIMITED_STRUCTURE",
             severity="warning",
             message=(
-                f"已通过系统工具 {tool_name} 解析旧版 .doc，复杂表格或标题层级可能被展平。"
+                f"Through System Tool {tool_name} Parsing old versions .doc,Complex tables or title levels may be evened."
             ),
         )
     ]
@@ -963,14 +965,14 @@ def _extract_doc_via_olefile(path: Path, file_size: int) -> ExtractionResult:
         if not olefile.isOleFile(str(path)):
             raise ResumeExtractionError(
                 code="CORRUPTED_FILE",
-                message=f"文件不是有效的旧版 OLE2 .doc 文件（可能已损坏或实为其他格式改名）: {path.name}",
+                message=f"File is not a valid old version OLE2 .doc Documentation(Possible damage or actual change of name in other formats): {path.name}",
                 exit_code=EXIT_RUNTIME_ERROR,
             )
         with olefile.OleFileIO(str(path)) as ole:
             if not ole.exists("WordDocument"):
                 raise ResumeExtractionError(
                     code="CORRUPTED_FILE",
-                    message=f"OLE 容器中缺少 WordDocument 流，无法按 .doc 解析: {path.name}",
+                    message=f"OLE Missing containers WordDocument Stream,Unable to press .doc Parsing: {path.name}",
                     exit_code=EXIT_RUNTIME_ERROR,
                 )
             data = ole.openstream("WordDocument").read()
@@ -979,7 +981,7 @@ def _extract_doc_via_olefile(path: Path, file_size: int) -> ExtractionResult:
     except Exception as exc:
         raise ResumeExtractionError(
             code="CORRUPTED_FILE",
-            message=f"读取旧版 .doc OLE 流失败: {exc}",
+            message=f"Read old versions .doc OLE Stream Failed: {exc}",
             exit_code=EXIT_RUNTIME_ERROR,
         ) from exc
 
@@ -995,8 +997,8 @@ def _extract_doc_via_olefile(path: Path, file_size: int) -> ExtractionResult:
             code="DOC_OLE_FALLBACK",
             severity="warning",
             message=(
-                "已降级为 olefile 原始流解码：不保留段落与表格结构，且可能残留少量控制或乱码片段。"
-                "建议将简历转换为 .docx 或 .pdf 后重新解析。"
+                "downgraded to olefile Original Flow decode:Do not keep paragraph and table structure,and possibly left with a small amount of control or rags.."
+                "Proposal to convert curriculum vitae to .docx or .pdf Resolved after."
             ),
         )
     ]
@@ -1056,12 +1058,12 @@ def extract_doc(path: Path, file_size: int) -> ExtractionResult:
         raise ResumeExtractionError(
             code="DOC_PARSER_UNAVAILABLE",
             message=(
-                f"无法解析旧版二进制 .doc 文件（{path.name}）：当前环境缺少可用解析后端"
-                "（未检测到 libreoffice/soffice、antiword、catdoc，且未安装可选 Python 依赖 olefile）。"
-                "本脚本禁止运行时自动安装依赖。请采取以下任一方案：\n"
-                "1. 将 .doc 文件另存为 .docx 或 .pdf 后重新读取（推荐，保真度最高）；\n"
-                "2. 安装系统转换工具（libreoffice 或 antiword）；\n"
-                "3. 显式安装可选依赖：pip install -e \".[doc]\"（提供基础降级解析）。"
+                f"Could not parse old binary .doc Documentation({path.name}):The current environment lacks the available resolution backend"
+                "(Not detected libreoffice/soffice,antiword,catdoc,and is not installed Python Dependency olefile)."
+                "Auto-install dependency when this script prohibits running.Please take any of the following options::\n"
+                "1. Will .doc Save File As .docx or .pdf Read After(Recommendations,Maximum authenticity);\n"
+                "2. Install system conversion tool(libreoffice or antiword);\n"
+                "3. Organisation:pip install -e \".[doc]\"(Provide basic downscaling)."
             ),
             exit_code=EXIT_DEPENDENCY_ERROR,
         )
@@ -1083,7 +1085,7 @@ def extract_doc(path: Path, file_size: int) -> ExtractionResult:
                 QualityWarning(
                     code="DOC_BACKEND_FALLBACK",
                     severity="warning",
-                    message=f"高优先级 .doc 后端执行失败，已自动降级到 {name}。失败记录: {failed_summary}",
+                    message=f"High Priority .doc Backend execution failed,Auto downgraded to {name}.Failed Record: {failed_summary}",
                 ),
             )
         return result
@@ -1092,8 +1094,8 @@ def extract_doc(path: Path, file_size: int) -> ExtractionResult:
     raise ResumeExtractionError(
         code="DOC_EXTRACTION_FAILED",
         message=(
-            f"所有可用的旧版 .doc 解析后端均执行失败（{path.name}）。"
-            f"尝试记录: {details}。建议将文档另存为 .docx 或 .pdf 后重试。"
+            f"All available old versions .doc Failed to parse backends({path.name})."
+            f"Try Recording: {details}.Suggest Save Document As .docx or .pdf Try again after."
         ),
         exit_code=EXIT_RUNTIME_ERROR,
     )
@@ -1108,7 +1110,7 @@ def extract_resume(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_SIZE_
         return extract_doc(path, file_size)
     raise ResumeExtractionError(
         code="UNSUPPORTED_EXTENSION",
-        message=f"不支持的扩展名: {ext}",
+        message=f"Unsupported Extensions: {ext}",
         exit_code=EXIT_INPUT_ERROR,
     )
 
@@ -1116,28 +1118,28 @@ def extract_resume(file_path: str | Path, max_size_mb: float = DEFAULT_MAX_SIZE_
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="extract_resume.py",
-        description="从 .docx 或 .doc 简历中提取结构化内容或纯文本。",
+        description="From .docx or .doc Extract structured content or plain text from curriculum vitae.",
     )
     parser.add_argument(
         "path",
-        help="简历文件路径（支持 .docx / .doc；PDF 请使用原生 PDF 读取工具）",
+        help="Path to curriculum vitae file(Support .docx / .doc;PDF Use original PDF Read Tool)",
     )
     parser.add_argument(
         "--format",
         choices=("text", "json"),
         default="text",
-        help="输出格式：text（默认，向后兼容纯文本）或 json（结构化块、溯源、表格、统计与质量告警）",
+        help="Output Format:text(Default,Backwards Compatible Plain Text)or json(Structure blocks,Trace,Table,Statistics and quality alerts)",
     )
     parser.add_argument(
         "--max-size-mb",
         type=float,
         default=DEFAULT_MAX_SIZE_MB,
-        help=f"允许的最大文件体积（MB，有限正数，默认 {DEFAULT_MAX_SIZE_MB}）",
+        help=f"Maximum permissible file volume(MB,Limited positive,Default {DEFAULT_MAX_SIZE_MB})",
     )
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="严格模式：出现高危解析质量告警（如空内容或高乱码率）时返回非零退出码",
+        help="Strict Mode:High-risk analysis quality alert.(Like empty content or high-intensity.)Returns non-zero exit code",
     )
     return parser
 
@@ -1171,12 +1173,12 @@ def main(argv: list[str] | None = None) -> int:
                 "source_path": str(args.path),
                 "error": {
                     "code": "UNEXPECTED_ERROR",
-                    "message": f"解析过程发生未预期异常: {exc}",
+                    "message": f"Unexpected anomalies in the resolution process: {exc}",
                 },
             }
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
-            print(f"[ERROR] UNEXPECTED_ERROR: 解析过程发生未预期异常: {exc}", file=sys.stderr)
+            print(f"[ERROR] UNEXPECTED_ERROR: Unexpected anomalies in the resolution process: {exc}", file=sys.stderr)
         return EXIT_RUNTIME_ERROR
 
     has_high_warning = any(w.severity == "high" for w in result.warnings)

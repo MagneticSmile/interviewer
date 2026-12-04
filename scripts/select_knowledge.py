@@ -495,18 +495,18 @@ def select_knowledge_files(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="select_knowledge.py",
-        description="按需选择 Knowledge V2（L1 领域文档 + L2 模型/基准卡片），优先直接读取 claims.json。",
+        description="Select as required Knowledge V2(L1 Field Documents + L2 Model/Base Card),Read Direct Priority claims.json.",
     )
-    parser.add_argument("--claims-file", help="候选人技术声明文件路径（claims.json）")
-    parser.add_argument("--profile-file", help="可选：候选人简历画像路径（resume-profile.json），用于待核验缺口与目标岗位权重")
-    parser.add_argument("--target-role", help="可选：覆盖目标岗位名称")
-    parser.add_argument("--domains", nargs="+", help="兼容旧接口：直接传入 knowledge_domains 列表")
-    parser.add_argument("--max-l1", type=int, default=None, help="最多加载的 L1 领域文档数（默认读取 index.json）")
-    parser.add_argument("--max-l2", type=int, default=None, help="最多加载的 L2 模型/基准卡片数（默认读取 index.json）")
-    parser.add_argument("--max-total", type=int, default=None, help="总计最多加载的知识文件数（默认读取 index.json）")
-    parser.add_argument("--max-chars", type=int, default=None, help="知识加载字符总预算（默认读取 index.json）")
-    parser.add_argument("--max-files", type=int, default=3, help="兼容旧接口：--domains 模式最多加载文件数")
-    parser.add_argument("--output-manifest", help="可选：将加载记录 JSON 写入指定路径")
+    parser.add_argument("--claims-file", help="Path to candidate technical declaration file(claims.json)")
+    parser.add_argument("--profile-file", help="Optional:Path to CV for candidates(resume-profile.json),To verify gaps and target job weights")
+    parser.add_argument("--target-role", help="Optional:Overwrite the target job name")
+    parser.add_argument("--domains", nargs="+", help="Compatible old interfaces:Direct Import knowledge_domains List")
+    parser.add_argument("--max-l1", type=int, default=None, help="Load maximum L1 Number of field documents(Default Read index.json)")
+    parser.add_argument("--max-l2", type=int, default=None, help="Load maximum L2 Model/Number of base cards(Default Read index.json)")
+    parser.add_argument("--max-total", type=int, default=None, help="Total maximum load of knowledge files(Default Read index.json)")
+    parser.add_argument("--max-chars", type=int, default=None, help="Total budget for knowledge loading characters(Default Read index.json)")
+    parser.add_argument("--max-files", type=int, default=3, help="Compatible old interfaces:--domains Mode Maximum Loading Files")
+    parser.add_argument("--output-manifest", help="Optional:will load the record JSON Write specified path")
     return parser
 
 

@@ -1,18 +1,18 @@
 {
   "schema_version": "0.5.0",
   "ok": true,
-  "source_path": "/synthetic/虚构候选人-陆启明-端到端规控算法工程师.docx",
-  "file_name": "虚构候选人-陆启明-端到端规控算法工程师.docx",
+  "source_path": "/synthetic/Fiction candidate-Landlight-End-to-end ruler engineer.docx",
+  "file_name": "Fiction candidate-Landlight-End-to-end ruler engineer.docx",
   "extension": ".docx",
   "file_size_bytes": 18432,
   "parser": "docx_xml",
-  "text": "# 虚构候选人：陆启明 — 端到端规控算法工程师\n\n教育背景：虚拟工学院 自动控制硕士（2020 - 2023），具备 3 年城市 NOA 端到端规划与轨迹优化落地经验。\n\n## 核心项目一：基于 Diffusion Policy 的城市 NOA 端到端轨迹规划\n\n- 主导城市无保护左转与施工绕行场景的端到端多模态轨迹规划，采用锚点轨迹初始化结合 2 步 DDIM 采样生成 K=6 条 5 秒候选轨迹，并设计 Scorer Head 综合安全性与舒适度打分。\n\n- 在 Orin-X 平台完成 TensorRT FP16 推理部署，单帧耗时降至 18ms，闭环仿真碰撞率下降 35%，城区 MPI 提升 40%。\n\n## 核心项目二：端到端与 iLQR 安全护栏耦合优化\n\n- 参与设计神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理优化框架，引入基于 SDF 的避障势场约束并处理非凸避障问题。\n\n| 技能类别 | 核心工具与方法 |\n| --- | --- |\n| 模型与部署 | PyTorch, TensorRT, ONNX, Python, C++ |",
+  "text": "# Fiction candidate:Landlight — End-to-end ruler engineer\n\nEducational background:Virtual Institute of Engineering Master of Autocontrol(2020 - 2023),Existing 3 Year Urban NOA End-to-end planning and trajectory optimization experience.\n\n## Core item I:Based on Diffusion Policy Cities NOA End-to-end trajectory planning\n\n- Top-to-end multi-modular trajectories for the unprotected left of cities and the construction bypass,Initialise combination of anchor tracks 2 Step DDIM Sample Generation K=6 Article 5 Second Candidate Track,And design Scorer Head Integrated security and comfort score.\n\n- Yes. Orin-X Platform complete TensorRT FP16 Inference Deployment,Single frame timed down 18ms,Cyclical simulation of the collision rate. 35%,Urban MPI Raise 40%.\n\n## Core item II:End-to-end with iLQR Security fences optimized\n\n- Participating in the design of the initial neural network + Shang LaGrand(ALM)iLQR Reprocessing optimization framework,Include Based SDF and dealing with non-bullying barriers.\n\n| Skills | Core tools and methodologies |\n| --- | --- |\n| Modelling and deployment | PyTorch, TensorRT, ONNX, Python, C++ |",
   "blocks": [
     {
       "block_id": "blk_0001",
       "type": "heading",
       "level": 1,
-      "text": "虚构候选人：陆启明 — 端到端规控算法工程师",
+      "text": "Fiction candidate:Landlight — End-to-end ruler engineer",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -25,7 +25,7 @@
     {
       "block_id": "blk_0002",
       "type": "paragraph",
-      "text": "教育背景：虚拟工学院 自动控制硕士（2020 - 2023），具备 3 年城市 NOA 端到端规划与轨迹优化落地经验。",
+      "text": "Educational background:Virtual Institute of Engineering Master of Autocontrol(2020 - 2023),Existing 3 Year Urban NOA End-to-end planning and trajectory optimization experience.",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -39,7 +39,7 @@
       "block_id": "blk_0003",
       "type": "heading",
       "level": 2,
-      "text": "核心项目一：基于 Diffusion Policy 的城市 NOA 端到端轨迹规划",
+      "text": "Core item I:Based on Diffusion Policy Cities NOA End-to-end trajectory planning",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -52,7 +52,7 @@
     {
       "block_id": "blk_0004",
       "type": "list_item",
-      "text": "主导城市无保护左转与施工绕行场景的端到端多模态轨迹规划，采用锚点轨迹初始化结合 2 步 DDIM 采样生成 K=6 条 5 秒候选轨迹，并设计 Scorer Head 综合安全性与舒适度打分。",
+      "text": "Top-to-end multi-modular trajectories for the unprotected left of cities and the construction bypass,Initialise combination of anchor tracks 2 Step DDIM Sample Generation K=6 Article 5 Second Candidate Track,And design Scorer Head Integrated security and comfort score.",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -65,7 +65,7 @@
     {
       "block_id": "blk_0005",
       "type": "list_item",
-      "text": "在 Orin-X 平台完成 TensorRT FP16 推理部署，单帧耗时降至 18ms，闭环仿真碰撞率下降 35%，城区 MPI 提升 40%。",
+      "text": "Completed TensorRT FP16 deployment on the Orin-X platform; single-frame inference time decreased to 18 ms, closed-loop simulation collision rate decreased by 35%, and urban MPI improved by 40%.",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -79,7 +79,7 @@
       "block_id": "blk_0006",
       "type": "heading",
       "level": 2,
-      "text": "核心项目二：端到端与 iLQR 安全护栏耦合优化",
+      "text": "Core item II:End-to-end with iLQR Security fences optimized",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -92,7 +92,7 @@
     {
       "block_id": "blk_0007",
       "type": "list_item",
-      "text": "参与设计神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理优化框架，引入基于 SDF 的避障势场约束并处理非凸避障问题。",
+      "text": "Participating in the design of the initial neural network + Shang LaGrand(ALM)iLQR Reprocessing optimization framework,Include Based SDF and dealing with non-bullying barriers.",
       "source": {
         "part": "word/document.xml",
         "container": "body",
@@ -106,8 +106,14 @@
       "block_id": "blk_0008",
       "type": "table",
       "rows": [
-        ["技能类别", "核心工具与方法"],
-        ["模型与部署", "PyTorch, TensorRT, ONNX, Python, C++"]
+        [
+          "Skills",
+          "Core tools and methodologies"
+        ],
+        [
+          "Modelling and deployment",
+          "PyTorch, TensorRT, ONNX, Python, C++"
+        ]
       ],
       "source": {
         "part": "word/document.xml",
@@ -123,37 +129,56 @@
   ],
   "sections": [
     {
-      "title": "虚构候选人：陆启明 — 端到端规控算法工程师",
+      "title": "Fiction candidate:Landlight — End-to-end ruler engineer",
       "level": 1,
       "heading_block_id": "blk_0001",
-      "block_ids": ["blk_0001", "blk_0002"],
-      "content": ["教育背景：虚拟工学院 自动控制硕士（2020 - 2023），具备 3 年城市 NOA 端到端规划与轨迹优化落地经验。"]
-    },
-    {
-      "title": "核心项目一：基于 Diffusion Policy 的城市 NOA 端到端轨迹规划",
-      "level": 2,
-      "heading_block_id": "blk_0003",
-      "block_ids": ["blk_0003", "blk_0004", "blk_0005"],
+      "block_ids": [
+        "blk_0001",
+        "blk_0002"
+      ],
       "content": [
-        "- 主导城市无保护左转与施工绕行场景的端到端多模态轨迹规划，采用锚点轨迹初始化结合 2 步 DDIM 采样生成 K=6 条 5 秒候选轨迹，并设计 Scorer Head 综合安全性与舒适度打分。",
-        "- 在 Orin-X 平台完成 TensorRT FP16 推理部署，单帧耗时降至 18ms，闭环仿真碰撞率下降 35%，城区 MPI 提升 40%。"
+        "Educational background:Virtual Institute of Engineering Master of Autocontrol(2020 - 2023),Existing 3 Year Urban NOA End-to-end planning and trajectory optimization experience."
       ]
     },
     {
-      "title": "核心项目二：端到端与 iLQR 安全护栏耦合优化",
+      "title": "Core item I:Based on Diffusion Policy Cities NOA End-to-end trajectory planning",
+      "level": 2,
+      "heading_block_id": "blk_0003",
+      "block_ids": [
+        "blk_0003",
+        "blk_0004",
+        "blk_0005"
+      ],
+      "content": [
+        "- Top-to-end multi-modular trajectories for the unprotected left of cities and the construction bypass,Initialise combination of anchor tracks 2 Step DDIM Sample Generation K=6 Article 5 Second Candidate Track,And design Scorer Head Integrated security and comfort score.",
+        "- Yes. Orin-X Platform complete TensorRT FP16 Inference Deployment,Single frame timed down 18ms,Cyclical simulation of the collision rate. 35%,Urban MPI Raise 40%."
+      ]
+    },
+    {
+      "title": "Core item II:End-to-end with iLQR Security fences optimized",
       "level": 2,
       "heading_block_id": "blk_0006",
-      "block_ids": ["blk_0006", "blk_0007", "blk_0008"],
+      "block_ids": [
+        "blk_0006",
+        "blk_0007",
+        "blk_0008"
+      ],
       "content": [
-        "- 参与设计神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理优化框架，引入基于 SDF 的避障势场约束并处理非凸避障问题。",
-        "| 技能类别 | 核心工具与方法 |\n| --- | --- |\n| 模型与部署 | PyTorch, TensorRT, ONNX, Python, C++ |"
+        "- Participating in the design of the initial neural network + Shang LaGrand(ALM)iLQR Reprocessing optimization framework,Include Based SDF and dealing with non-bullying barriers.",
+        "| Skills | Core tools and methodologies |\n| --- | --- |\n| Modelling and deployment | PyTorch, TensorRT, ONNX, Python, C++ |"
       ]
     }
   ],
   "tables": [
     [
-      ["技能类别", "核心工具与方法"],
-      ["模型与部署", "PyTorch, TensorRT, ONNX, Python, C++"]
+      [
+        "Skills",
+        "Core tools and methodologies"
+      ],
+      [
+        "Modelling and deployment",
+        "PyTorch, TensorRT, ONNX, Python, C++"
+      ]
     ]
   ],
   "stats": {

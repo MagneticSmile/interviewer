@@ -1,9 +1,9 @@
-# 训练系统与数据工程（training-systems）
+# Training systems and data engineering(training-systems)
 
-> `local_reference`：本地知识背景，不是外部核验，也不能证明候选人个人贡献。
+> `local_reference`:Local knowledge background,Not external verification.,I can't prove the personal contribution of the candidate..
 
-- 复现训练结果时记录数据快照、代码版本、配置、随机种子、算力类型与关键依赖；单一 seed 的增益不等价于稳定改进。
-- 数据回流要保留采集、筛选、标注和版本信息，并检查重复片段、时间/地理泄漏及训练验证集污染。
-- 多机训练关注吞吐瓶颈、通信占比、梯度累积和有效 batch；性能变化需区分系统优化与算法超参变化。
+- Record data snapshots when replicating training results,Code Version,Configure,Random Feeds,Numerical type and critical dependence;Single seed The gains are not priced at a stable improvement..
+- Data return to retain collection,Filter,Organisation,And check repeat clips,Time/Geographic leakage and training to verify contamination.
+- Multi-trained to focus on the swallowing bottlenecks.,Percentage of communications,Gradient accumulation and validity batch;Performance changes need to distinguish between system optimization and algorithm supersonic changes.
 
-追问时核对一次端到端复现实验、数据版本追踪方式，以及发现训练/验证泄漏时的具体处理。
+Check one end-to-end recurrence experiment during questioning,Data version tracking,And detection training./Verification of specific treatment in case of leakage.

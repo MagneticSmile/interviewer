@@ -1,67 +1,109 @@
 {
   "schema_version": "0.5.0",
   "profile_id": "prof_synthetic_luqiming",
-  "source_file_name": "虚构候选人-陆启明-端到端规控算法工程师.docx",
-  "candidate_alias": "陆启明（虚构样例）",
-  "target_role": "端到端规控算法工程师",
+  "source_file_name": "Fiction candidate-Landlight-End-to-end ruler engineer.docx",
+  "candidate_alias": "Landlight(Fake Sample)",
+  "target_role": "End-to-end ruler engineer",
   "summary": {
-    "experience_level": "3 年城市 NOA 端到端规划与轨迹优化落地经验（硕士学历）",
-    "primary_domains": ["端到端轨迹规划", "轨迹优化与安全护栏", "车载 TensorRT 部署"],
-    "engineering_focus": "偏扩散策略端到端轨迹规划模型研发、闭环评测及 Orin-X 推理落地",
-    "source_block_ids": ["blk_0001", "blk_0002"]
+    "experience_level": "3 Year Urban NOA End-to-end planning and trajectory optimization experience(Master ' s degree)",
+    "primary_domains": [
+      "End-to-end trajectory planning",
+      "Track optimization and security fence",
+      "Car TensorRT Deployment"
+    ],
+    "engineering_focus": "Proliferation strategy end-to-end trajectory planning model development,Closed environment assessment Orin-X The reasoning goes down.",
+    "source_block_ids": [
+      "blk_0001",
+      "blk_0002"
+    ]
   },
   "projects": [
     {
       "project_id": "proj_01",
-      "name": "基于 Diffusion Policy 的城市 NOA 端到端轨迹规划",
-      "role": "自述主导多模态轨迹规划与 Scorer Head 设计",
-      "summary": "采用锚点轨迹初始化 + 2 步 DDIM 采样生成 K=6 条 5 秒多模态候选轨迹并打分，部署于 Orin-X TensorRT FP16。",
-      "tech_stack": ["Diffusion Policy", "DDIM", "Scorer Head", "TensorRT FP16", "Orin-X"],
-      "reported_outcomes": ["单帧耗时降至 18ms", "闭环仿真碰撞率下降 35%", "城区 MPI 提升 40%"],
-      "scope_ambiguities": [
-        "18ms 未明确是否包含前处理、感知融合及后处理安全护栏耗时",
-        "碰撞率下降 35% 与 MPI 提升 40% 未交代对比基线与测试里程口径"
+      "name": "Based on Diffusion Policy Cities NOA End-to-end trajectory planning",
+      "role": "Self-proclaiming leading multi-state trajectory planning and Scorer Head Design",
+      "summary": "Initialise with anchor tracks + 2 Step DDIM Sample Generation K=6 Article 5 Second multimodular candidate track and score,Deployed on Orin-X TensorRT FP16.",
+      "tech_stack": [
+        "Diffusion Policy",
+        "DDIM",
+        "Scorer Head",
+        "TensorRT FP16",
+        "Orin-X"
       ],
-      "source_block_ids": ["blk_0003", "blk_0004", "blk_0005"]
+      "reported_outcomes": [
+        "Single frame timed down 18ms",
+        "Cyclical simulation of the collision rate. 35%",
+        "Urban MPI Raise 40%"
+      ],
+      "scope_ambiguities": [
+        "18ms No clear inclusion of pre-treatment,Perception integration and reprocessing security fences take time",
+        "Collision rate dropping. 35% with MPI Raise 40% No comparison of baseline with test mileage"
+      ],
+      "source_block_ids": [
+        "blk_0003",
+        "blk_0004",
+        "blk_0005"
+      ]
     },
     {
       "project_id": "proj_02",
-      "name": "端到端与 iLQR 安全护栏耦合优化",
-      "role": "参与设计神经网络初值与 ALM-iLQR 后处理优化框架",
-      "summary": "使用神经网络输出轨迹作为初值，基于 SDF 势场与增广拉格朗日（ALM）iLQR 处理非凸避障约束。",
-      "tech_stack": ["iLQR", "ALM", "SDF"],
+      "name": "End-to-end with iLQR Security fences optimized",
+      "role": "Participating in the design of the initials of the neural network ALM-iLQR Reprocessing optimization framework",
+      "summary": "Use neural network output trajectory as starting value,Based on SDF The Momentum and Magagu LaGrand.(ALM)iLQR Deal with non-comb barriers.",
+      "tech_stack": [
+        "iLQR",
+        "ALM",
+        "SDF"
+      ],
       "reported_outcomes": [],
       "scope_ambiguities": [
-        "使用‘参与设计’表述，需核实个人独立负责的具体求解器模块与实车效果指标"
+        "Use'Participation in design'Presentation,Specific solver modules that require verification of individual responsibility and actual impact indicators"
       ],
-      "source_block_ids": ["blk_0006", "blk_0007"]
+      "source_block_ids": [
+        "blk_0006",
+        "blk_0007"
+      ]
     }
   ],
   "skills_inventory": [
     {
-      "category": "模型与部署",
-      "skills": ["PyTorch", "TensorRT", "ONNX", "Python", "C++"],
-      "source_block_ids": ["blk_0008"]
+      "category": "Modelling and deployment",
+      "skills": [
+        "PyTorch",
+        "TensorRT",
+        "ONNX",
+        "Python",
+        "C++"
+      ],
+      "source_block_ids": [
+        "blk_0008"
+      ]
     }
   ],
   "verification_gaps": [
     {
       "gap_id": "gap_01",
-      "description": "核实 2 步 DDIM 采样在多模态复杂博弈场景下是否存在模式坍塌，以及 Scorer Head 标签构造方式。",
+      "description": "Verification 2 Step DDIM Is there a pattern collapse in a multiform complex game scene?,and Scorer Head Tab Structure.",
       "priority": "high",
-      "source_block_ids": ["blk_0004"]
+      "source_block_ids": [
+        "blk_0004"
+      ]
     },
     {
       "gap_id": "gap_02",
-      "description": "核实 Orin-X 18ms 延迟口径与闭环碰撞率/MPI 提升的基线和统计条件。",
+      "description": "Verification Orin-X 18ms Rate of delayed caliber collision with closed circle/MPI Increased baseline and statistical conditions.",
       "priority": "high",
-      "source_block_ids": ["blk_0005"]
+      "source_block_ids": [
+        "blk_0005"
+      ]
     },
     {
       "gap_id": "gap_03",
-      "description": "明确候选人在 ALM-iLQR 安全护栏框架中的个人分工及求解不收敛时的降级策略。",
+      "description": "Make it clear that the candidate is in ALM-iLQR Individual division of labour in the security fence framework and downgrading strategy in case of inactivity.",
       "priority": "medium",
-      "source_block_ids": ["blk_0007"]
+      "source_block_ids": [
+        "blk_0007"
+      ]
     }
   ],
   "prompt_injection_signals": []

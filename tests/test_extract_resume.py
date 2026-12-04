@@ -35,7 +35,7 @@ STYLES_XML = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <w:pPr><w:outlineLvl w:val="0"/></w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="CustomCNH2">
-    <w:name w:val="标题 2"/>
+    <w:name w:val="Title 2"/>
   </w:style>
 </w:styles>
 """
@@ -76,38 +76,38 @@ class TestDocxExtractionAndProvenance(unittest.TestCase):
         body_xml = """
         <w:p>
           <w:pPr><w:pStyle w:val="Heading1"/></w:pPr>
-          <w:r><w:t>虚构候选人：林晓明 — 自动驾驶端到端规划算法工程师</w:t></w:r>
+          <w:r><w:t>Fiction candidate:Lin Xiaoming — Auto-driving-to-end planning algorithm project Division</w:t></w:r>
         </w:p>
         <w:p>
-          <w:r><w:t>教育背景：测试理工大学 自动化硕士（2021 - 2024），熟悉 PyTorch &amp; iLQR 轨迹优化。</w:t></w:r>
+          <w:r><w:t>Educational background:Test Polytechnic University Master ' s degree in automation(2021 - 2024),Yes. PyTorch &amp; iLQR Track optimization.</w:t></w:r>
         </w:p>
         <w:p>
           <w:pPr><w:pStyle w:val="CustomCNH2"/></w:pPr>
-          <w:r><w:t>核心项目经历</w:t></w:r>
+          <w:r><w:t>Core project experience</w:t></w:r>
         </w:p>
         <w:p>
           <w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>
-          <w:r><w:t>设计端到端多模态轨迹规划模型，闭环碰撞率下降 32%。</w:t></w:r>
+          <w:r><w:t>Design end-to-end multi-mode trajectory planning model,Collision rate drops. 32%.</w:t></w:r>
         </w:p>
         <w:p>
           <w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>
-          <w:r><w:t>结合 iLQR 安全护栏与增广拉格朗日约束，推理延迟 16ms。</w:t></w:r>
-          <w:del><w:r><w:t>（已删除的修订草稿不应出现）</w:t></w:r></w:del>
+          <w:r><w:t>Combined iLQR The security fence and the Quantified LaGrands.,Delay in reasoning 16ms.</w:t></w:r>
+          <w:del><w:r><w:t>(The deleted draft revision should not appear)</w:t></w:r></w:del>
         </w:p>
         <w:tbl>
           <w:tr>
-            <w:tc><w:p><w:r><w:t>模块名称</w:t></w:r></w:p></w:tc>
-            <w:tc><w:p><w:r><w:t>核心技术栈</w:t></w:r></w:p></w:tc>
-            <w:tc><w:p><w:r><w:t>关键指标</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>Module Name</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>Core technology warehouse</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>Key indicators</w:t></w:r></w:p></w:tc>
           </w:tr>
           <w:tr>
-            <w:tc><w:p><w:r><w:t>意图联合预测</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>Intended joint forecasting</w:t></w:r></w:p></w:tc>
             <w:tc><w:p><w:r><w:t>Cross-Attention</w:t><w:tab/><w:t>Focal Loss</w:t></w:r></w:p></w:tc>
-            <w:tc><w:p><w:r><w:t>Cut-in 提前预警 0.6s</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>Cut-in Early warning 0.6s</w:t></w:r></w:p></w:tc>
           </w:tr>
         </w:tbl>
         """
-        docx_path = build_docx(self.tmp_dir / "虚构简历-林晓明-端到端算法工程师.docx", body_xml)
+        docx_path = build_docx(self.tmp_dir / "Fiction curriculum vitae-Lin Xiaoming-End-to-end algorithm engineer.docx", body_xml)
         result = er.extract_resume(docx_path)
         result_repeat = er.extract_resume(docx_path)
 
@@ -130,25 +130,25 @@ class TestDocxExtractionAndProvenance(unittest.TestCase):
         self.assertEqual(result.sections[0]["heading_block_id"], "blk_0001")
         self.assertEqual(result.sections[1]["block_ids"], ["blk_0003", "blk_0004", "blk_0005", "blk_0006"])
 
-        self.assertIn("# 虚构候选人：林晓明 — 自动驾驶端到端规划算法工程师", result.text)
-        self.assertIn("## 核心项目经历", result.text)
-        self.assertIn("- 设计端到端多模态轨迹规划模型，闭环碰撞率下降 32%。", result.text)
-        self.assertNotIn("已删除的修订草稿不应出现", result.text)
-        self.assertIn("| 模块名称 | 核心技术栈 | 关键指标 |", result.text)
-        self.assertEqual(result.tables[0][1][0], "意图联合预测")
+        self.assertIn("# Fiction candidate:Lin Xiaoming — Auto-driving-to-end planning algorithm project Division", result.text)
+        self.assertIn("## Core project experience", result.text)
+        self.assertIn("- Design end-to-end multi-mode trajectory planning model,Collision rate drops. 32%.", result.text)
+        self.assertNotIn("The deleted draft revision should not appear", result.text)
+        self.assertIn("| Module Name | Core technology warehouse | Key indicators |", result.text)
+        self.assertEqual(result.tables[0][1][0], "Intended joint forecasting")
 
     def test_docx_sdt_content_control_and_textbox_warning(self) -> None:
         body_xml = """
         <w:sdt>
           <w:sdtContent>
-            <w:p><w:r><w:t>虚构候选人：陈测试，研究方向为自动驾驶端到端规划与轨迹优化控制，具有三年闭环仿真落地经验。</w:t></w:r></w:p>
+            <w:p><w:r><w:t>Fiction candidate:Chan Test,Research directed towards auto-driving end-to-end planning and trajectory optimization control,He's had three years of closed-ring experience..</w:t></w:r></w:p>
           </w:sdtContent>
         </w:sdt>
         <w:p>
           <w:r>
             <w:drawing>
               <w:txbxContent>
-                <w:p><w:r><w:t>技能特长：Python、C++、PyTorch、TensorRT、动态规划与轨迹优化。</w:t></w:r></w:p>
+                <w:p><w:r><w:t>Skills:Python,C++,PyTorch,TensorRT,Dynamic planning and trajectory optimization.</w:t></w:r></w:p>
               </w:txbxContent>
             </w:drawing>
           </w:r>
@@ -167,7 +167,7 @@ class TestDocxExtractionAndProvenance(unittest.TestCase):
         self.assertEqual(empty_res.text, "")
         self.assertIn("EMPTY_CONTENT", [w.code for w in empty_res.warnings])
 
-        short_path = build_docx(self.tmp_dir / "short.docx", "<w:p><w:r><w:t>林晓明 简历</w:t></w:r></w:p>")
+        short_path = build_docx(self.tmp_dir / "short.docx", "<w:p><w:r><w:t>Lin Xiaoming Curricula vitae</w:t></w:r></w:p>")
         short_res = er.extract_resume(short_path)
         self.assertIn("VERY_SHORT_CONTENT", [w.code for w in short_res.warnings])
 
@@ -181,7 +181,7 @@ class TestSecurityAndInputValidation(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_non_finite_and_invalid_max_size_mb_rejected(self) -> None:
-        sample = build_docx(self.tmp_dir / "ok.docx", "<w:p><w:r><w:t>内容</w:t></w:r></w:p>")
+        sample = build_docx(self.tmp_dir / "ok.docx", "<w:p><w:r><w:t>Contents</w:t></w:r></w:p>")
         for bad_val in (math.nan, math.inf, -math.inf, 0.0, -5.0, True):
             with self.assertRaises(er.ResumeExtractionError) as ctx:
                 er.extract_resume(sample, max_size_mb=bad_val)  # type: ignore[arg-type]
@@ -217,7 +217,7 @@ class TestSecurityAndInputValidation(unittest.TestCase):
         ).encode("utf-16")
         path = build_docx(
             self.tmp_dir / "malicious_styles.docx",
-            "<w:p><w:r><w:t>看似正常的简历正文内容，长度超过五十个字符用于测试 styles.xml 安全检查不会被静默吞掉。</w:t></w:r></w:p>",
+            "<w:p><w:r><w:t>Looks like normal CV text.,More than 50 characters in length for testing styles.xml Security checks don't swallow in silence..</w:t></w:r></w:p>",
             styles_xml_bytes=malicious_styles,
         )
         with self.assertRaises(er.ResumeExtractionError) as ctx:
@@ -227,14 +227,14 @@ class TestSecurityAndInputValidation(unittest.TestCase):
     def test_corrupted_styles_xml_degrades_gracefully_with_warning(self) -> None:
         path = build_docx(
             self.tmp_dir / "broken_styles.docx",
-            "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>虚构候选人：赵六 — 端到端规控算法工程师</w:t></w:r></w:p>"
-            "<w:p><w:r><w:t>具备丰富的自动驾驶端到端规划模型研发、闭环仿真评测及车载推理优化经验。</w:t></w:r></w:p>",
+            "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>Fiction candidate:Zhao Six — End-to-end ruler engineer</w:t></w:r></w:p>"
+            "<w:p><w:r><w:t>There is a wealth of auto-driving-to-end planning model development,Closed ring simulation and car-borne reasoning optimization experience.</w:t></w:r></w:p>",
             styles_xml_bytes=b"<w:styles><unclosed>",
         )
         res = er.extract_resume(path)
         self.assertTrue(res.ok)
         self.assertIn("STYLES_PARSE_DEGRADED", [w.code for w in res.warnings])
-        self.assertIn("# 虚构候选人：赵六", res.text)
+        self.assertIn("# Fiction candidate:Zhao Six", res.text)
 
     def test_missing_directory_extension_size_and_corrupted_docx_errors(self) -> None:
         with self.assertRaises(er.ResumeExtractionError) as ctx:
@@ -275,7 +275,7 @@ class TestLegacyDocRecoverableFallbackChain(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="interviewer_doc_test_")
         self.tmp_dir = Path(self._tmp.name)
-        self.dummy_doc = self.tmp_dir / "虚构候选人-旧版简历.doc"
+        self.dummy_doc = self.tmp_dir / "Fiction candidate-Old curriculum vitae.doc"
         self.dummy_doc.write_bytes(b"\xd0\xcf\x11\xe0dummy binary doc content")
 
     def tearDown(self) -> None:
@@ -310,8 +310,8 @@ class TestLegacyDocRecoverableFallbackChain(unittest.TestCase):
             converted = outdir / f"{self.dummy_doc.stem}.docx"
             build_docx(
                 converted,
-                "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>虚构候选人：赵云峰 — 端到端规控算法工程师</w:t></w:r></w:p>"
-                "<w:p><w:r><w:t>负责城市 NOA 端到端轨迹规划模型训练、多模态轨迹评分器设计、闭环仿真评测及车载 TensorRT 部署优化工作。</w:t></w:r></w:p>",
+                "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>Fiction candidate:Zhao Yun Feng — End-to-end ruler engineer</w:t></w:r></w:p>"
+                "<w:p><w:r><w:t>Urban NOA End-to-end trajectory planning model training,Multi-modular track scorer design,Closed ring simulation and car carrying TensorRT Deployment optimization.</w:t></w:r></w:p>",
             )
             return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
 
@@ -342,7 +342,7 @@ class TestLegacyDocRecoverableFallbackChain(unittest.TestCase):
             return subprocess.CompletedProcess(
                 args=cmd,
                 returncode=0,
-                stdout="虚构候选人：周明远\n\n自动驾驶端到端规划工程师，主导多模态轨迹预测、闭环仿真与车载实时部署落地。",
+                stdout="Fiction candidate:Chow is far away\n\nAutopilot-to-end planning engineer,Main multi-modular trajectory prediction,Closed ring simulation and real-time vehicle deployment to land.",
                 stderr="",
             )
 
@@ -380,8 +380,8 @@ class TestLegacyDocRecoverableFallbackChain(unittest.TestCase):
 
     def test_olefile_fallback_decodes_and_flags_high_garbled_ratio(self) -> None:
         fake_text = (
-            "虚构候选人：孙若琳\x00\x07\r"
-            "岗位：自动驾驶端到端感知与预测算法工程师，主导多视角 BEV 融合与交互意图预测。\r"
+            "Fiction candidate:Sun Joo-Lin.\x00\x07\r"
+            "Position:Autopilot-to-end perception and prediction algorithm project Division,Leading multiple perspectives BEV Projection of integration and interactive intent.\r"
             + ("\ufffd" * 10)
         )
         encoded = fake_text.encode("utf-16-le")
@@ -433,8 +433,8 @@ class TestCLIRegression(unittest.TestCase):
     def test_cli_backward_compatible_plain_text_and_json_modes(self) -> None:
         docx_path = build_docx(
             self.tmp_dir / "cli_sample.docx",
-            "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>虚构候选人：吴明 — 自动驾驶端到端规划工程师</w:t></w:r></w:p>"
-            "<w:p><w:r><w:t>专注于自动驾驶端到端规划模型、交互意图联合预测与动态规划轨迹搜索优化，具备完整的城市 NOA 闭环仿真与实车量产落地经验。</w:t></w:r></w:p>",
+            "<w:p><w:pPr><w:pStyle w:val='Heading1'/></w:pPr><w:r><w:t>Fiction candidate:Oh Ming. — Autopilot-to-end planning engineer</w:t></w:r></w:p>"
+            "<w:p><w:r><w:t>Focus on autopilot-to-end planning models,Interactive intent joint forecasting and dynamic planning trajectory search optimization,Full cities NOA Close ring simulations and real car landing experience.</w:t></w:r></w:p>",
         )
 
         text_proc = subprocess.run(
@@ -445,7 +445,7 @@ class TestCLIRegression(unittest.TestCase):
         )
         self.assertEqual(text_proc.returncode, 0, text_proc.stderr)
         self.assertEqual(text_proc.stderr, "")
-        self.assertIn("# 虚构候选人：吴明", text_proc.stdout)
+        self.assertIn("# Fiction candidate:Oh Ming.", text_proc.stdout)
 
         json_proc = subprocess.run(
             [sys.executable, str(SCRIPT_PATH), str(docx_path), "--format", "json"],

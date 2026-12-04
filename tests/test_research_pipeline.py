@@ -75,7 +75,7 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
 
     def test_fabricated_claim_quote_not_in_block_is_caught(self) -> None:
         bad = copy.deepcopy(self.bundle)
-        bad["claims_doc"]["claims"][0]["source_quote"] = "自研百亿参数世界模型并在 Waymo 榜单排名第一"
+        bad["claims_doc"]["claims"][0]["source_quote"] = "I've studied hundreds of billions of parametric world models and Waymo First place on the list."
         errors = va.validate_research_bundle(**bad)
         self.assertTrue(any("[grounding]" in e for e in errors))
 
@@ -168,18 +168,18 @@ class TestResearchSchemasAndIntegrity(unittest.TestCase):
 
     def test_fairness_and_non_decision_policy_guards(self) -> None:
         bad_fair = copy.deepcopy(self.bundle)
-        bad_fair["questions_doc"]["project_questions"][0]["question_text"] = "请问候选人的婚育计划是否影响加班？"
+        bad_fair["questions_doc"]["project_questions"][0]["question_text"] = "Does the candidate's marriage plan affect overtime??"
         errs_fair = va.validate_research_bundle(**bad_fair)
         self.assertTrue(any("[fairness]" in e for e in errs_fair))
 
         bad_decision = copy.deepcopy(self.bundle)
-        bad_decision["questions_doc"]["project_questions"][0]["verification_intent"] = "结论：建议直接淘汰"
+        bad_decision["questions_doc"]["project_questions"][0]["verification_intent"] = "Conclusions:Recommended direct phase-out"
         errs_dec = va.validate_research_bundle(**bad_decision)
         self.assertTrue(any("[policy]" in e for e in errs_dec))
 
     def test_excerpt_cross_links_time_budget_and_knowledge_trust_are_checked(self) -> None:
         bad_excerpt = copy.deepcopy(self.bundle)
-        bad_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "不在简历中的虚构数据"
+        bad_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "Fiction data not included in the curriculum vitae"
         self.assertTrue(
             any("[grounding]" in error for error in va.validate_research_bundle(**bad_excerpt))
         )
@@ -233,9 +233,9 @@ class TestRendererKnowledgeAndEvalRunner(unittest.TestCase):
             out_path = Path(payload["output_path"])
             self.assertTrue(out_path.exists())
             content = out_path.read_text(encoding="utf-8")
-            self.assertIn("第一部分：项目内容考核", content)
-            self.assertIn("第二部分：代码能力考核题", content)
-            self.assertIn("不能用于证明候选人的个人贡献", content)
+            self.assertIn("Part I:Project content appraisal", content)
+            self.assertIn("Part II:Code Capability Examination", content)
+            self.assertIn("Can not be used to prove the personal contribution of the candidate", content)
 
         # Writing into repo root must fail
         blocked = subprocess.run(

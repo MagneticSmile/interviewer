@@ -1,21 +1,21 @@
-# 实验设计与消融（experiment-ablation）
+# Experimental design and digestion(experiment-ablation)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **同口径公平基线**：对比新模型与基线时，必须核实训练数据规模、输入传感器配置、后处理安全护栏、推理分辨率与算力预算是否一致；若同时更换骨干网络与数据量，增益无法归因。
-- **时空数据泄露排查**：自动驾驶连续视频流若按帧随机划分训练/验证集，相邻帧几乎完全一致，会导致开环指标虚高；必须按行程（Trip/Clip）及地理区域严格隔离。
-- **消融实验与负向回归**：成熟的算法工程师能清晰区分每个模块（如 Scorer、锚点先验、历史帧数、损失权重）的边际贡献，并能复盘至少一个“理论有效但实验无效或引起负向回归”的真实案例。
-- **长尾分桶评估**：整体平均指标容易掩盖无保护左转、施工占道、雨夜逆光等关键长尾退化，需要按场景类别做分桶对比与显著性检查。
+- **Same-calibre fair baseline**:When comparing new models with baselines,The scale of training data must be verified,Enter Sensor Configuration,Reprocessing security fence,Whether the reasoning resolution is consistent with the budget.;If you replace the backbone network with the amount of data,Gains cannot be attributed.
+- **Time and space data leak check**:Auto-driving continuous video stream training by frame/Authentication Set,The adjacent frame is almost identical.,It leads to a high open-ring indicator.;We have to follow the schedule.(Trip/Clip)Isolation of geographical areas.
+- **Absorption experiments and negative returns**:A mature algorithm engineer can clearly distinguish each module.(Like Scorer,Antecedent to anchor,History frame,Weight of loss)♪ I've never seen anything like it ♪,And can reset at least one."Theories are valid, but experiments are not effective or cause negative return."A true case..
+- **Long end drum assessment**:Overall average indicator easily conceals unprotected left turn,Construction blocks,The key long tails, like rain and night, are degraded.,There is a need for a barrel comparison with a high-profile check by scene type.
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 简历一次性列出 3~4 项架构改动并给出单一总提升数字，未说明各子模块消融贡献。
-- 仅展示最佳场景 Demo 或单一指标提升，回避舒适性、误刹率或通行效率的权衡代价。
+- One-time listing of curricula vitae 3~4 Item structure changes and a single total increase,No contribution of submodules digested.
+- Show only the best scene Demo or a single indicator upgrade,Avoid comfort.,The trade-off cost of the brakes or the pass efficiency.
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 你简历中列出的几项改进分别贡献了多少增益？哪一项在消融实验中收益最小甚至带来副作用？
-2. 你们如何按 Clip/路口/时间隔离训练与评测集以防止数据泄露？
-3. 在优化碰撞率或预警提前量时，哪些次级指标（如通行效率、舒适度、误触发率）出现了退化，最终如何折中？
+1. How much did you add to the improvements listed in your curriculum vitae??Which one is the least profitable or even the side effects of the digestion experiment??
+2. How do you press it? Clip/The intersection./Time segregation training and evaluation collection to prevent data leakage?
+3. Optimizing collision rate or early warning advance,Sub-indicators(If it's efficient,Comfortableness,Error Trigger)There's degradation.,How does it end??

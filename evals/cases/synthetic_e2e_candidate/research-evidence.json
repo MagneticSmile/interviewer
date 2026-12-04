@@ -9,53 +9,58 @@
     "budget_max_l2": 3,
     "budget_max_total": 5,
     "budget_max_chars": 18000,
-    "total_chars": 3019,
+    "total_chars": 8094,
     "selected_paths": [
       "knowledge/autonomous-driving/e2e-planning.md",
       "knowledge/autonomous-driving/inference-deployment.md",
       "knowledge/autonomous-driving/open-closed-loop-eval.md",
       "knowledge/autonomous-driving/benchmarks/nuscenes-carla.md"
     ],
-    "skipped_count": 4
+    "skipped_count": 5
   },
   "evidence_items": [
     {
       "evidence_id": "evd_001",
-      "related_claim_ids": ["clm_001"],
-      "topic": "少步 DDIM 扩散规划与锚点先验模式坍塌核验",
+      "related_claim_ids": [
+        "clm_001"
+      ],
+      "topic": "Step aside. DDIM Proliferation planning and anchor a priori collapse Verify",
       "evidence_origin": "unverified_no_network",
       "verification_status": "unverified_offline",
       "cannot_prove_candidate_contribution": true,
       "sources": [],
-      "technical_context": "当前为离线环境，未联网检索具体公开论文中的步数消融数据；基于通用工程原则，将扩散规划压缩至 2 步采样时常依赖强先验锚点，需核实复杂博弈场景下的多模态多样性与 Scorer 标注偏差。",
+      "technical_context": "Current Offline Environment,No web-based search of step digest data from specific public papers;Based on generic engineering principles,Compress proliferation planning to 2 Step-by-step sampling often relies on strong aforethought anchor points,We need to verify the multi-modular diversity of the complex game scenes and how it works. Scorer Mark deviation.",
       "verification_angles": [
-        "核实 2 步去噪与 10 步去噪在闭环多模态分叉路口的轨迹多样性对比实验",
-        "确认 Scorer Head 防止过拟合开环专家轨迹的具体正则或负样本采样策略"
+        "Verification 2 Step on Noise and 10 Step-by-step trajectories at the closed ring multimodular fork.",
+        "Confirm. Scorer Head Specific regular or negative sampling strategies to prevent the integration of expert trajectories"
       ]
     },
     {
       "evidence_id": "evd_002",
-      "related_claim_ids": ["clm_002", "clm_003"],
-      "topic": "车载 TensorRT 延迟统计口径与闭环/护栏耦合工程基线",
+      "related_claim_ids": [
+        "clm_002",
+        "clm_003"
+      ],
+      "topic": "Car TensorRT Delayed calibration and closed circle/Paradigm Project baseline",
       "evidence_origin": "local_reference",
       "verification_status": "local_reference_only",
       "cannot_prove_candidate_contribution": true,
       "sources": [
         {
-          "title": "自动驾驶开环与闭环评估知识模块",
+          "title": "Autopilot open and closed loop assessment knowledge module",
           "source_type": "local_knowledge_base",
           "reference": "knowledge/autonomous-driving/open-closed-loop-eval.md"
         },
         {
-          "title": "自动驾驶推理部署知识模块",
+          "title": "Auto-driving reasoning deployment knowledge module",
           "source_type": "local_knowledge_base",
           "reference": "knowledge/autonomous-driving/inference-deployment.md"
         }
       ],
-      "technical_context": "车端 Orin-X 部署需区分纯 GPU 引擎平均耗时与含前后处理及并发竞争下的 P99 延迟；闭环指标改善需与安全护栏贡献、数据规模变化解耦归因。",
+      "technical_context": "End Orin-X Deployment needs to be pure GPU On average, engines are time-consuming with pre- and post-treatment and competing. P99 Delay;Contribution of closed-ring indicators to improved needs and security,Data-scale change decomposition.",
       "verification_angles": [
-        "区分 18ms 是否包含前处理、Host-Device 拷贝与 iLQR 后处理耗时",
-        "核实关闭 iLQR 安全护栏后纯端到端模型的闭环碰撞率基线变化"
+        "Distinction 18ms Whether to include preprocessing,Host-Device Copy with iLQR Reprocessing time-consuming",
+        "Verify Close iLQR Baseline change in closed-ring collision rate for pure-to-end models behind the safety fence"
       ]
     }
   ]

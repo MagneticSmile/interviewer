@@ -1,21 +1,21 @@
-# 数据处理与训练（data-training）
+# Data processing and training(data-training)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **困难样本挖掘与数据配比**：通过影子模式、接管日志、TTC 阈值或轨迹发散度筛选长尾片段后，直接过采样极易导致数据分布偏移（例如正常直行/巡航场景变得过度保守、无故点刹）。通常需控制困难样本与常规驾驶数据的混合配比并在全场景回归集上做准出。
-- **极端类别不平衡与噪声标签**：长尾事件的比例取决于数据来源、场景定义与筛选口径，不应假设固定占比。叠加 Focal Loss 与 OHEM 时，边界模糊或自动标注错误样本可能被过度强调；需按具体数据审查标签质量、采样策略和分桶指标。
-- **模仿学习协变量偏移（Covariate Shift）**：专家示范仅覆盖“居中正常行驶”状态分布，一旦闭环推理出现微小偏离，模型未见过纠偏样本会导致误差雪崩。常见对策包括轨迹起终点微扰增强、闭环重仿真生成纠偏轨迹（类似 DAgger 思想）及强化/偏好微调。
-- **自动标注与真值质量**：自车/他车意图真值常依赖离线规则或后视窗口自动回标，存在延迟滞后与人工规则边界误差。
+- **Hard sample mining versus data matching**:Through Shadow Mode,Takeover Log,TTC Threshold or trajectory after long tails filtering,Direct oversampling is highly likely to cause data distribution deviation(Like normal straight./The cruise scene became too conservative.,It's not gonna happen.).Usually, it is necessary to control the mix of difficult samples with conventional driving data and to match the whole scene re-entry. Out.
+- **Extreme category imbalances and noise labels**:The proportion of long-end events depends on the data source,Site definition and filter calibration,Fixed ratio should not be assumed.Overlay Focal Loss with OHEM Time,Border blurry or automatic mislabelling samples may be overemphasised;The quality of labels needs to be reviewed by specific data,Sample strategy and barrel indicators.
+- **imitation of learning association variable deviation(Covariate Shift)**:Expert demonstration only covered"It's normal."Status Distribution,Once there's a slight deviation from the closed circle,,The model doesn't see how the correction sample can cause an avalanche error..Common policy responses include increased minor disturbance at the end of the trajectory.,Close ring replicas create a correction trajectory(Similar DAgger Think.)and strengthening/Prefer to fine tune.
+- **Automark & TrueQuality**:Auto/The real value of his car is often based on offline rules or an automatic return of the window.,There are delays and errors in manual rules.
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 宣称“搭建闭环困难样本回流管线显著提升性能”，但说不清单轮回流周期、筛选准确率、去重策略及对正常场景回归的影响。
-- 仅罗列“使用 Focal Loss + OHEM”，未说明两者叠加引发的训练不稳定或噪声敏感问题。
+- Proclaim."It's a very significant increase in the performance of the reflow line.",But I don't know if I'm going back.,Filter accuracy rate,Re-strategize and influence the return of normal scenes..
+- List only"Use Focal Loss + OHEM",No indication of training instability or noise sensitivity caused by the overlap.
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 困难样本占比拉高后，你们如何监控正常巡航/跟车场景的体验退化（如误刹车、通行效率下降）？
-2. 联合使用 Focal Loss 和 OHEM 时，如何避免把标注噪声或模糊边缘帧当作“最难样本”反复放大梯度？
-3. 针对闭环偏离后的纠偏能力，你们在训练数据构造上做了哪些具体扰动或闭环回流设计？
+1. After a hard sample of Bira,How do you monitor normal cruises?/The experience with the car scene has deteriorated.(Like a brake.,Access efficiency is down.)?
+2. Co-use Focal Loss and OHEM Time,How to avoid embedding noise or blurring edge frames"The hardest sample."Magnify Gradient repeatedly?
+3. The ability to correct a deviation from a closed circle,What specific disturbance or closed circulation reflow design do you have for training data construction??

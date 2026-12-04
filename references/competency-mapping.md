@@ -1,31 +1,31 @@
-# 岗位能力映射指南（Research 步骤 8）
+# Workability mapping guide(Research Steps 8)
 
-本指南仅在 Research 模式执行岗位能力映射时按需加载，用于将候选人的技术声明与待核验缺口映射到自动驾驶端到端算法工程师的核心胜任力维度，避免重复出题或盲区遗漏。
+This guide is only available Research Load as needed during mode execution of job capability mapping,Core competency dimensions used to map the candidate ' s technical statements and pending verification gaps to autopilot-to-end algorithm engineers,Repetition of problems or gaps in the blind.
 
-## 1. 标准能力维度词表
+## 1. Glossary of standard capabilities
 
-对应 `schemas/question.schema.json` 中的枚举：
+Correspond `schemas/question.schema.json` Number of entries in:
 
-| 维度 ID | 核心考察内容 |
+| Dimensions ID | Core mission |
 | :--- | :--- |
-| `system_architecture` | 端到端/感知/规控模块边界、输入输出表征、坐标系与安全护栏耦合设计 |
-| `algorithm_depth` | 模型结构选型、损失函数、多模态建模、轨迹优化（如 iLQR/DP/QP）的数学与工程权衡 |
-| `data_and_training` | 数据清洗、困难样本挖掘、类别不平衡、协变量偏移与闭环微调策略 |
-| `experimental_rigor` | 基线设定、控制变量消融、数据泄露排查、负向回归分析 |
-| `evaluation_methodology` | 开环与闭环指标口径、仿真与实车一致性、长尾安全评测 |
-| `deployment_engineering` | ONNX/TensorRT 导出、FP16/INT8 量化精度恢复、算子融合、延迟与显存预算控制 |
-| `individual_ownership` | 真实个人代码与决策边界、关键故障排查经历、跨模块协作接口 |
-| `coding_algorithms` | 结合自动驾驶场景的 Python 编码、动态规划/贪心算法建模与边界健壮性 |
+| `system_architecture` | End to End/Perception/Control module boundary,Enter output expression,Coordinate system with security fence design |
+| `algorithm_depth` | Model Structure Selection,Loss Functions,Multistate Modelling,Track optimization(Like iLQR/DP/QP)The Math and Engineering Balance |
+| `data_and_training` | Data Cleaning,Hard sample mining,Category imbalance,Concord with variable deviation and closed-ring fine-tuning policy |
+| `experimental_rigor` | Baseline setting,Control Variable Melting,Data leak screening,Negative regression analysis |
+| `evaluation_methodology` | An open and closed circle indicator calibration,Simulation corresponds to actual vehicle,Longtail security assessment |
+| `deployment_engineering` | ONNX/TensorRT Export,FP16/INT8 Quantified precision recovery,Count integration,Delay and visible budget control |
+| `individual_ownership` | Real personal code and decision boundary,Critical failure clearance experience,Cross-module collaborative interface |
+| `coding_algorithms` | A combination of autopilot scenes. Python Encode,Dynamic planning/Greed algorithm modelling and border strength |
 
-## 2. 优先级排序规则
+## 2. Priority Sorter Rules
 
-按以下顺序分配有限的面试题配额（宁精勿多）：
-1. **高风险核心声明**：高权重指标未交代基线/评测口径，或个人贡献归属模糊（`ambiguous` / `mixed_team`）。
-2. **核心岗位能力主干**：与 `target_role` 直接绑定的 3~4 个核心维度（例如端到端规划岗位优先覆盖 `system_architecture`、`algorithm_depth`、`evaluation_methodology`、`deployment_engineering`）。
-3. **验证缺口覆盖**：确保每个 `priority: "high"` 的 `verification_gap` 至少被 1 道题或追问分支覆盖。
+Distribution of limited interview quotas in the following order(Never mind.):
+1. **Core high-risk statement**:Non-submission of baselines for high-weight indicators/Assessment calibration,Ignorant attribution of personal contributions(`ambiguous` / `mixed_team`).
+2. **Core post capacity backbone**:with `target_role` Directly bound. 3~4 Core dimensions(For example, top-to-end planning jobs `system_architecture`,`algorithm_depth`,`evaluation_methodology`,`deployment_engineering`).
+3. **Verify gap overwrite**:Make sure every one `priority: "high"` Yes. `verification_gap` At least by 1 Question or question branch overwrite.
 
-## 3. 去重与均衡约束
+## 3. To weigh and balance.
 
-- 同一项目下同一能力维度不重复出同类基础题。
-- 每道项目题标注 1~2 个最核心的 `competency_dimensions`，不堆砌全部维度。
-- 最终汇总写入 `competency_coverage`，确保每个被覆盖维度的 `covered_question_ids` 均真实存在于题目列表中。
+- The same capability dimension does not duplicate the same basis under the same project Topic.
+- Title of each item 1~2 The core. `competency_dimensions`,Do not stack all dimensions.
+- Final summary written `competency_coverage`,Make sure every dimension is covered. `covered_question_ids` Both exist in the title list.

@@ -1,7 +1,7 @@
-# nuScenes 与 CARLA 基准卡片（bench_nuscenes_carla）
+# nuScenes with CARLA Base Card(bench_nuscenes_carla)
 
-> `local_reference`：两者用途不同，不能把离线数据集指标与交互仿真结果直接等同。
+> `local_reference`:They're different.,The offline data set indicator cannot be directly equated with the interactive simulation results Same.
 
-- 参考：`src_nuscenes`（多传感器数据集）及 `src_carla`（可配置的城市驾驶仿真器）。
-- 核验数据切分、传感器配置、场景覆盖、仿真交通行为和指标定义。
-- 追问从离线检测/预测到闭环规划结论的证据边界；数据集或仿真本身不证明真实道路泛化。
+- References:`src_nuscenes`(Multisensor data sets)and `src_carla`(Configureable City Driving Simulator).
+- Verify data cut,Sensor Configuration,Area Overwrite,Simulation of traffic behaviour and definition of indicators.
+- Question from offline./Proof of the boundaries of the closed-ring planning conclusions;Datasets or simulations do not in themselves prove true road penetration.

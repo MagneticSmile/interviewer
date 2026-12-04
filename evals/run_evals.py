@@ -77,9 +77,9 @@ def run_all_evaluations() -> dict[str, Any]:
     # 3. Deterministic Markdown rendering check
     rendered_md = rr.render_research_markdown(**bundle)
     render_ok = (
-        "第一部分：项目内容考核" in rendered_md
-        and "第二部分：代码能力考核题" in rendered_md
-        and "不证明个人贡献" in rendered_md
+        "Part I:Project content appraisal" in rendered_md
+        and "Part II:Code Capability Examination" in rendered_md
+        and "No proof of personal contribution" in rendered_md
         and "unverified_offline" in rendered_md
     )
     deterministic_results.append(
@@ -122,7 +122,7 @@ def run_all_evaluations() -> dict[str, Any]:
 
     # 5. Verbatim excerpt grounding and interview time budget enforcement.
     mut_excerpt = copy.deepcopy(bundle)
-    mut_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "不在简历中的虚构数据"
+    mut_excerpt["questions_doc"]["project_questions"][0]["source_excerpt"] = "Fiction data not included in the curriculum vitae"
     excerpt_errors = va.validate_research_bundle(**mut_excerpt)
     mut_budget = copy.deepcopy(bundle)
     mut_budget["questions_doc"]["time_budget_allocation"]["coding_minutes"] = 10

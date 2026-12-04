@@ -50,12 +50,15 @@ SCHEMA_FILES = {
 }
 
 PROHIBITED_DECISION_PATTERNS = [
-    re.compile(r"(?:建议|结论|判定)[：:\s]*(?:直接)?(?:录用|淘汰|拒录|通过面试|不予录用)"),
+    re.compile(r"(?:Recommendations|Conclusions|Decision)[::\s]*(?:Direct)?(?:Recruitment|Phase-out|Rejected|Through interviews|Not admitted)"),
+    re.compile(r"(?:recommendation|conclusion|decision)\s*:\s*(?:directly\s+)?(?:hire|reject|pass|fail)", re.IGNORECASE),
+    re.compile(r"conclusions?\s*:\s*(?:recommend(?:ed)?\s+)?(?:direct\s+)?(?:phase[- ]?out|eliminat(?:e|ion)|reject|hire)", re.IGNORECASE),
     re.compile(r"\b(?:strong\s+hire|auto[-\s]?reject|auto[-\s]?hire)\b", re.IGNORECASE),
 ]
 
 PROHIBITED_PERSONAL_ATTRIBUTE_PATTERNS = [
-    re.compile(r"(?:婚育|婚姻状况|是否已婚|生子计划|生育计划|宗教信仰|政治面貌|民族成分|年龄歧视)"),
+    re.compile(r"(?:Marriage|Marital status|Married or not|The birth plan.|Maternity programmes|Religious beliefs|Political aspects|Ethnic composition|Age discrimination)"),
+    re.compile(r"(?:marital|marriage|pregnancy|parenthood|religion|political affiliation|ethnicity|age discrimination)", re.IGNORECASE),
 ]
 
 HTTPS_URL_PATTERN = re.compile(r"^https://", re.IGNORECASE)
@@ -698,13 +701,13 @@ def load_bundle_from_dir(bundle_dir: Path) -> dict[str, dict[str, Any]]:
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="validate_artifacts.py",
-        description="校验 Interviewer V0.5 产物的 Schema、证据关联、可信度与时间预算。",
+        description="Verify Interviewer V0.5 It's a product. Schema,Evidence association,Credibility and timing.",
     )
-    parser.add_argument("--bundle-dir", required=True, help="包含 5 个 JSON 产物文件的目录")
+    parser.add_argument("--bundle-dir", required=True, help="Organisation 5 individual JSON Catalogue of product documents")
     parser.add_argument(
         "--execute-coding-answer",
         action="store_true",
-        help="请求校验代码题参考答案；无可信 OS 隔离环境时将跳过并标记未验证",
+        help="Request to verify a code reference answer;No credible OS Skip and mark unverified when isolated",
     )
     return parser
 

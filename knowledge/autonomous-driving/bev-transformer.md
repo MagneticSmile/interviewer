@@ -1,24 +1,24 @@
-# BEV 与 Transformer（bev-transformer）
+# BEV with Transformer(bev-transformer)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **视图转换范式对比**：
-  - **显式深度升维（LSS 类）**：依赖深度分布预测，近处精细但显存与深度估计误差敏感，常引入 LiDAR 深度监督。
-  - **BEVFormer**：维护稠密 BEV 网格查询；空间交叉注意力根据 3D 参考点从多相机特征中采样，时序自注意力融合历史 BEV。投影与时序对齐依赖相机标定和自车位姿。
-  - **PETR**：将 3D 坐标位置编码注入透视视角图像特征，再由 DETR 式 object queries 感知位置特征并进行 3D 检测；不是 BEVFormer 的稠密 BEV 查询及其时序聚合机制。
-  - **稀疏 4D Query（Sparse4D 类）**：摒弃稠密 BEV 特征图，维护跨帧 Instance Bank，显存和延迟优势明显，但依赖高质量目标初始化与生命周期管理。
-- **时序融合与自车运动补偿**：对使用历史特征的方法，需按具体架构与自车位姿对齐时间信息；定位漂移、时间戳不同步或姿态误差可能造成空间错位。不要把 BEVFormer 的历史 BEV 融合、PETR 的位置编码和 Sparse4D 的 Instance Bank 视为同一种时序机制。
-- **长尾遮挡与截断**：密集路口中两轮车与行人极易短时完全遮挡，Instance Bank 的特征衰减权重、置信度阈值与 ID 关联策略直接决定 ID Switch 与鬼影误检的权衡。
+- **View Conversion Paradigm Contrast**:
+  - **Visible Depth Up(LSS Category)**:Reliance on depth distribution projections,It's fine, but it's sensitive to exposure and depth estimates.,Organisation LiDAR In-depth monitoring.
+  - **BEVFormer**:Maintain density BEV Grid queries;Space Cross-Cutting Basis 3D Reference points sampled from multiple camera features,Time-series attention to history BEV.Projection and time-series alignment relies on camera marking and position.
+  - **PETR**:Will 3D Coordinate Location Encoding Injecting Perspective Image Features,Again DETR Pattern object queries Percept location characteristics and perform 3D Test;Nope. BEVFormer The denseness BEV Query and its time series aggregation mechanism.
+  - **Rare 4D Query(Sparse4D Category)**:Discard denseness BEV Feature Chart,Maintain Frame Instance Bank,Visibility and delayed advantage,But relying on high-quality target initialization and life-cycle management.
+- **Time-series integration and self-movement compensation**:Methods for the use of historical characteristics,Time information needs to be aligned with position by specific structure;Positioning Float,Time stamp failure to synchronize or attitude error may cause space error.Don't put BEVFormer History BEV Integration,PETR Position Encoding and Sparse4D Yes. Instance Bank Consider it the same time-series mechanism.
+- **Long tail cover and cut**:The two-wheeler and the pedestrians in the dense junction are completely blocked for a short time.,Instance Bank Special decay weight,Trust threshold and ID Linking policy directly determines ID Switch The trade-off with the shadows..
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 宣称“mAP 提升 2 个点、ID Switch 下降 30%”，未交代是公开数据集（nuScenes）还是内部场景集，以及是否同步带来误检率（FP）上升或延迟增加。
-- 将开源框架默认机制（如 BEVFormer 时序自注意力）描述为个人创新，缺少具体改动点说明。
+- Proclaim."mAP Raise 2 Point,ID Switch Down 30%",Not stated as an open data set(nuScenes)Or an internal set?,And whether synchronisation causes error rates(FP)Increase or delay.
+- Default mechanism to open-source framework(Like BEVFormer Time-series attention.)It's called personal innovation.,Lack of specification of specific change points.
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 车辆经过减速带或大坡道导致外参俯仰角抖动时，3D 参考点投影偏移如何影响远距检测？有何补偿机制？
-2. Sparse4D 中 Instance Bank 保留多少历史帧？目标完全遮挡 N 帧后如何区分“暂时遮挡”与“已离开视野”以避免鬼影？
-3. 在有限显存预算下，如何权衡 BEV 网格分辨率、输入图像分辨率与 Query 数量？
+1. When a vehicle passes through a speed belt or a ramp leading to a concussion of an angle,3D How the slide of reference points affects remote detection?What compensation mechanisms are in place??
+2. Sparse4D Medium Instance Bank How many historical frames are left?The target is completely hidden. N How does the frame work?"For the moment."with"Out of Vision"To avoid shadows.?
+3. Under the limited visible budget,How to weigh it? BEV Grid Resolution,Enter image resolution versus Query Number?

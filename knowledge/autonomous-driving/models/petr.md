@@ -1,7 +1,7 @@
-# PETR 模型卡片（model_petr）
+# PETR Model card(model_petr)
 
-> `local_reference`：只提供公开方法背景，不证明候选人实现或结果。
+> `local_reference`:Provide an open-source background only,No proof of achievement or result of candidate.
 
-- 参考：`src_petr`，PETR: Position Embedding Transformation for Multi-View 3D Object Detection。
-- PETR 通过 3D 位置编码构造位置感知图像特征；严禁将 PETR 与 BEVFormer 混为一谈。
-- 核验坐标编码、相机标定依赖、训练监督和具体任务/版本，避免把检测结果直接推断为规划能力。
+- References:`src_petr`,PETR: Position Embedding Transformation for Multi-View 3D Object Detection.
+- PETR uses 3D Location Encoding to construct location-aware image features. Do not confuse PETR with BEVFormer.
+- Verify Coordinate Encoding,Camera Mark Dependence,Training supervision and specific tasks/Version,Avoid direct extrapolation of test results to planning capabilities.

@@ -1,9 +1,9 @@
-# 学习目标与损失设计（learning-objectives）
+# Learning objectives and loss design(learning-objectives)
 
-> `local_reference`：仅支持形成核验问题，不等于候选人结果已被验证。
+> `local_reference`:Only support the development of verification issues,Not equal to candidate results verified.
 
-- 多任务目标需说明各损失的量纲、归一化、权重选择与梯度冲突处理；仅报告总 loss 下降不足以说明业务效果。
-- 轨迹回归与分类/打分目标分别关注几何误差、多模态覆盖和排序质量；采样、标签与评估口径应对应实际部署目标。
-- 极端类别不平衡下使用 Focal Loss 或 OHEM 时，应评估标签噪声放大、困难样本重复和常规场景回归。
+- Multi-mission objectives need to be specified in terms of the amount of loss.,Normalization,Weight selection and gradient conflict management;Total reports only loss The decline is not sufficient to demonstrate operational effectiveness.
+- Track regression and classification/Rating targets focus on geometric errors.,Multimodular Overwrite and Sort Quality;Sample,Tags and calibration response should actually deploy targets.
+- Unbalanced use of extreme categories Focal Loss or OHEM Time,The label noise magnification should be evaluated.,Difficult sample duplicates and routine scene return.
 
-重点核验损失项消融、权重敏感性及单一训练目标与闭环指标之间的关系。
+Focus on checking for loss items to melt,Weighted sensitivity and the relationship between a single training goal and a closed circle indicator.

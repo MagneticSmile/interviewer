@@ -1,23 +1,23 @@
-# 轨迹预测与规划（prediction-planning）
+# Track prediction and planning(prediction-planning)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **意图与交互风险联合建模**：自车纵向/横向意图与他车 Cut-in 风险存在双向因果博弈（自车减速可能诱发他车加塞，自车提速可能抑制切入）。需区分边缘预测（Marginal）与联合场景预测（Joint）。
-- **数值优化规划器（iLQR / ALM / QP）**：
-  - 状态与控制建模（如自行车模型 $[x, y, v, \theta]$ 与控制量 $[a, \delta]$ 或曲率变化率）。
-  - 避障约束具有非凸性，常用基于有向距离场（SDF）或膨胀圆的软硬势场结合增广拉格朗日（ALM）求解。
-  - Warm Start 质量对迭代次数与收敛性至关重要；神经网络初值若处于不可行区域，需设计投影修正或备选初值。
-- **舒适性与安全性权衡**：惩罚权重（Jerk、横向加速度、参考线偏移、障碍物势场）调参极易在密集交互场景出现过保守急刹或求解震荡。
+- **Joint modelling of intent and interactive risk**:Home-car vertical/Horizontal intent with his car. Cut-in Risk is a two-way karma game.(It's probably gonna get him into a car jam.,Speed-up from the car could inhibit access.).Need to distinguish between marginal predictions(Marginal)Joint scene projections(Joint).
+- **Numerical Optimization Planner(iLQR / ALM / QP)**:
+  - State and control modelling(Like a bike model. $[x, y, v, \theta]$ & Control $[a, \delta]$ or curve rate).
+  - It's a non-committal constraint.,It's often based on distance.(SDF)Or a swollen soft field that adds up to the LaGrands.(ALM)Solve.
+  - Warm Start Quality is critical to the number and intensity of it.;If the initial neural network is in an unfeasible area,,Projection correction or alternative start value to be designed.
+- **Comfortable and safety trade-offs**:Punitive weight(Jerk,Horizontal acceleration,Reference Offset,The obstacles.)It's very easy to use a conservative brake or to solve a concussion in a dense interactive scene..
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 仅称“Cut-in 提前预警 0.65 秒”，未定义预警触发时刻与真实压线/侵入本车道时刻的统计口径，也未交代误报率（每百公里误触发次数）。
-- 仅提“引入 ALM-iLQR 零碰撞”，未说明迭代上限、不收敛时的兜底策略及实车曲率抖动抑制方案。
+- Only"Cut-in Early warning 0.65 sec",Undefined Early Warning Trigger Time and Real Pressure/The calibration of the hour of intrusion into this lane.,I haven't given up any false reports.(Trigger per 100 km).
+- Just mention"Introduction ALM-iLQR Zero collisions",Unspecified upper limit,The bottom-down strategy and the real-car curvature dithering inhibition scheme when it's not contained.
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 预警提前时间与误报率的业务口径如何精确定义？上游检测框航向角存在 3~5 度抖动时如何防误报？
-2. ALM 中拉格朗日乘子与罚系数增长过快导致病态 Hessian 或震荡时，你们在工程上如何设置正则化与终止条件？
-3. 当 iLQR 在单帧预算（如 5~10ms）内未完全收敛时，降级输出的轨迹如何保证动力学可行且不引发方向盘突变？
+1. How to precisely define the business calibre of early warning and misreporting rates?Upstream to the angle of the frame. 3~5 How to protect against error while dithering.?
+2. ALM The medium LaGrands' multiplier and penalty coefficient are growing too fast to cause disease. State Hessian ♪ Or when the shock ♪,How do you set normality and termination conditions on the project??
+3. When? iLQR In a single frame budget(Like 5~10ms)When the interior is incomplete,How does the trajectory of the downgraded output ensure that power works and does not trigger a directional mutation??

@@ -1,9 +1,9 @@
-# 模仿学习与闭环数据（imitation-learning）
+# imitating learning and closed loop data(imitation-learning)
 
-> `local_reference`：本地内容不构成论文核验或候选人贡献证据。
+> `local_reference`:Local content does not constitute paper validation or evidence of candidate contributions.
 
-- 行为克隆在训练与部署状态分布不一致时可能累积误差；DAgger 的核心思想是对策略访问到的状态补充专家标注，而非简单重复采样困难日志。
-- 闭环纠偏数据需记录状态来源、专家接管/标注策略及采样覆盖，并和保留的独立评测集隔离。
-- 训练改进需同时观察长尾覆盖、常规驾驶退化和采样偏差，避免用训练集回流指标替代独立验证。
+- Behavioural cloning may accumulate errors when training is not distributed in a manner consistent with deployment status;DAgger The core idea is to add an expert to the status of strategic access.,Instead of simply repeating a difficult sampling log.
+- Close ring correction data need to record the source of the status,Experts take over./Mark policy and sample overlay,And separate from the remaining independent evaluation..
+- Training improvements need to be accompanied by long end coverage,General driving degradation and sampling deviation,Avoid the use of training to capture flow indicators instead of independent validation.
 
-追问应区分离线重采样、策略诱导状态采集和专家回标，不把三者混为一谈。
+Re-samp the area separation line.,Tactical induction collection and expert echoes,We don't mix them up..

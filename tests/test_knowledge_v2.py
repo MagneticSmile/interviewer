@@ -105,27 +105,27 @@ class KnowledgeV2IntegrityTests(unittest.TestCase):
         # 1. PETR vs BEVFormer distinction
         petr_doc = (KNOWLEDGE_DIR / "models" / "petr.md").read_text(encoding="utf-8")
         bev_doc = (KNOWLEDGE_DIR / "bev-transformer.md").read_text(encoding="utf-8")
-        self.assertIn("3D 位置编码", petr_doc)
-        self.assertIn("严禁将 PETR 与 BEVFormer 混为一谈", petr_doc)
+        self.assertIn("3D Location Encoding", petr_doc)
+        self.assertIn("Do not confuse PETR with BEVFormer", petr_doc)
         self.assertIn("PETR", bev_doc)
         self.assertIn("BEVFormer", bev_doc)
 
         # 2. NAVSIM non-reactive pseudo-simulation vs interactive closed-loop
         navsim_doc = (KNOWLEDGE_DIR / "benchmarks" / "navsim.md").read_text(encoding="utf-8")
         eval_doc = (KNOWLEDGE_DIR / "open-closed-loop-eval.md").read_text(encoding="utf-8")
-        self.assertIn("非反应式", navsim_doc)
-        self.assertIn("NAVSIM ≠ 交互式闭环仿真", navsim_doc)
-        self.assertIn("非反应式", eval_doc)
+        self.assertIn("Non-reactive", navsim_doc)
+        self.assertIn("NAVSIM ≠ Interactive closed loop simulation", navsim_doc)
+        self.assertIn("Non-reactive", eval_doc)
 
         # 3. DiffusionDrive specific scope (not over-generalized)
         dd_doc = (KNOWLEDGE_DIR / "models" / "diffusiondrive.md").read_text(encoding="utf-8")
         gp_doc = (KNOWLEDGE_DIR / "generative-planning.md").read_text(encoding="utf-8")
-        self.assertIn("禁止将其截断采样步骤泛化", dd_doc)
-        self.assertIn("切勿把该机制泛化", gp_doc)
+        self.assertIn("Do not generalize its cutoff sampling steps", dd_doc)
+        self.assertIn("Do not generalize the mechanism", gp_doc)
 
         # 4. Unsupported fixed event ratio removed from the existing L1 document.
         data_doc = (KNOWLEDGE_DIR / "data-training.md").read_text(encoding="utf-8")
-        self.assertNotIn("低于 2%~3%", data_doc)
+        self.assertNotIn("Less than 2%~3%", data_doc)
 
 
 class ClaimDrivenKnowledgeSelectionTests(unittest.TestCase):
@@ -137,36 +137,36 @@ class ClaimDrivenKnowledgeSelectionTests(unittest.TestCase):
                 {
                     "claim_id": "clm_001",
                     "project_id": "proj_001",
-                    "statement": "采用 DiffusionDrive 锚点截断扩散解码器将去噪步数压缩至 2 步",
-                    "source_quote": "采用 DiffusionDrive 锚点截断扩散解码器将去噪步数压缩至 2 步",
+                    "statement": "Adopt DiffusionDrive The anchor cut-off proliferation decoder compresses the number of noise steps to 2 Step",
+                    "source_quote": "Adopt DiffusionDrive The anchor cut-off proliferation decoder compresses the number of noise steps to 2 Step",
                     "source_block_ids": ["blk_001"],
                     "importance": "high",
                     "contribution_clarity": "needs_verification",
-                    "reported_metrics": [{"metric_name": "去噪步数", "value": "2 步", "context": "推理阶段"}],
+                    "reported_metrics": [{"metric_name": "Noise.", "value": "2 Step", "context": "The reasoning phase"}],
                     "knowledge_domains": ["generative-planning", "e2e-planning"],
-                    "verification_questions": ["锚点词表与噪声日程如何确定？"],
+                    "verification_questions": ["How's the anchor list and the noise schedule set??"],
                 },
                 {
                     "claim_id": "clm_002",
                     "project_id": "proj_001",
-                    "statement": "在 NAVSIM 测试集上 PDMS 达到 88.2",
-                    "source_quote": "在 NAVSIM 测试集上 PDMS 达到 88.2",
+                    "statement": "Yes. NAVSIM Test Set PDMS Achieved 88.2",
+                    "source_quote": "Yes. NAVSIM Test Set PDMS Achieved 88.2",
                     "source_block_ids": ["blk_002"],
                     "importance": "high",
                     "contribution_clarity": "ambiguous",
                     "reported_metrics": [{"metric_name": "PDMS", "value": "88.2", "context": "NAVSIM"}],
                     "knowledge_domains": ["open-closed-loop-eval"],
-                    "verification_questions": ["是否区分了非反应式仿真与交互闭环？"],
+                    "verification_questions": ["Whether to distinguish between non-reactive simulations and interactive closed loops?"],
                 },
             ],
         }
         profile_doc = {
             "profile_id": "prof_test_001",
-            "target_role": "自动驾驶端到端规划算法工程师",
+            "target_role": "Auto-driving-to-end planning algorithm project Division",
             "projects": [
                 {
                     "project_id": "proj_001",
-                    "name": "端到端生成式规划",
+                    "name": "End-to-end generation planning",
                     "tech_stack": ["DiffusionDrive", "NAVSIM", "PyTorch"],
                     "key_results": ["PDMS 88.2"],
                 }
@@ -175,8 +175,8 @@ class ClaimDrivenKnowledgeSelectionTests(unittest.TestCase):
                 {
                     "gap_id": "gap_001",
                     "severity": "high",
-                    "issue": "NAVSIM 非反应式指标外推至闭环的边界待核实",
-                    "reason": "未披露 CARLA/实车闭环指标",
+                    "issue": "NAVSIM Non-reactive indicators outside the closed circle boundary to be verified",
+                    "reason": "Not disclosed CARLA/Area closed ring indicator",
                     "source_block_ids": ["blk_002"],
                 }
             ],

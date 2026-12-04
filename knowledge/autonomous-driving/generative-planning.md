@@ -1,9 +1,9 @@
-# 生成式规划与扩散采样（generative-planning）
+# Generating planning and diffusion sampling(generative-planning)
 
-> `local_reference`：不能把本地说明标作 source_verified，也不能将通用方法归因为候选人贡献。
+> `local_reference`:We can't mark the local description. source_verified,Nor can the common method be attributed to a candidate's contribution..
 
-- 生成式规划的多模态输出需要区分条件输入、轨迹表示、采样策略和候选打分/筛选机制。
-- DDIM、DPM-Solver 与特定规划模型中的截断采样不是可互换的性能保证；步数、先验、训练目标和筛选策略均影响质量与延迟。
-- 评估少步采样时同时检查候选多样性、可行性、闭环风险和尾延迟；不能仅凭平均开环误差推断安全收益。
+- Generating planned multi-modular output requires differentiated condition input,Track means,Sample strategy and candidate score/Screening mechanism.
+- DDIM,DPM-Solver Cut-off sampling with specific planning models is not a interchangeable performance guarantee;Steps,Pretest,Training objectives and screening strategies affect quality and delay.
+- Assessing candidate diversity while taking less samples,Feasibility,Closed circle risk and tail delay;You can't infer the security gain on the average open ring error..
 
-对“少步采样”类自述，核实实现适用范围、消融设置及失效场景，切勿把该机制泛化到所有模型。
+For claims such as "sampling with fewer steps," verify the applicable scope, tuning settings, and failure scenarios. Do not generalize the mechanism to all models.

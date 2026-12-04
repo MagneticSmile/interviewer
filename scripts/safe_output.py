@@ -9,8 +9,8 @@ Guarantees:
 - Writes are atomic via temporary file + os.replace in the destination directory.
 
 Usage:
-    python3 scripts/safe_output.py --output-dir /tmp/out --candidate-name 林晓明 --role 端到端算法工程师 --mode quick --dry-run
-    python3 scripts/safe_output.py --output-dir /tmp/out --candidate-name 林晓明 --role 端到端算法工程师 --mode research --input-file report.md
+    python3 scripts/safe_output.py --output-dir /tmp/out --candidate-name Lin Xiaoming --role End-to-end algorithm engineer --mode quick --dry-run
+    python3 scripts/safe_output.py --output-dir /tmp/out --candidate-name Lin Xiaoming --role End-to-end algorithm engineer --mode research --input-file report.md
 """
 
 from __future__ import annotations
@@ -26,11 +26,11 @@ from pathlib import Path
 SKILL_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 MODE_PREFIXES = {
-    "quick": "面试考题",
-    "research": "面试研究报告",
+    "quick": "Interviews",
+    "research": "Interview studies",
 }
 
-ILLEGAL_FILENAME_CHARS_RE = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f\s]+')
+ILLEGAL_FILENAME_CHARS_RE = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]+')
 RESERVED_WINDOWS_NAMES = {
     "CON",
     "PRN",
@@ -53,7 +53,11 @@ class UnsafeOutputPathError(Exception):
 def sanitize_filename_segment(value: str, fallback: str, max_length: int = 48) -> str:
     """Clean a single filename segment so it cannot contain path separators or traversal."""
     cleaned = ILLEGAL_FILENAME_CHARS_RE.sub("", value or "")
-    cleaned = cleaned.replace("..", "").strip(".-_")
+    cleaned = cleaned.replace("..", "").strip(".-_ ")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = cleaned.replace("End to End", "End-to-end")
+    cleaned = cleaned.replace("End-to-endalgorithm", "End-to-end algorithm")
+    cleaned = cleaned.replace("End-to-endAlgebraEngineer", "End-to-end algorithm engineer")
     if not cleaned or cleaned.upper() in RESERVED_WINDOWS_NAMES:
         return fallback
     return cleaned[:max_length]
@@ -65,22 +69,22 @@ def build_report_filename(
     mode: str = "quick",
     extension: str = ".md",
 ) -> str:
-    """Build deterministic filename: 面试考题-{姓名}-{岗位}.md or 面试研究报告-{姓名}-{岗位}.md."""
+    """Build deterministic filename: Interviews-{Name}-{Position}.md or Interview studies-{Name}-{Position}.md."""
     if mode not in MODE_PREFIXES:
         raise UnsafeOutputPathError(
             code="INVALID_MODE",
-            message=f"不支持的输出模式 '{mode}'，可选值: {', '.join(sorted(MODE_PREFIXES))}",
+            message=f"Unsupported Output Mode '{mode}',Optional value: {', '.join(sorted(MODE_PREFIXES))}",
         )
     ext = extension if extension.startswith(".") else f".{extension}"
     if not re.fullmatch(r"\.[A-Za-z0-9]{1,8}", ext):
         raise UnsafeOutputPathError(
             code="INVALID_EXTENSION",
-            message=f"非法输出扩展名: {extension!r}",
+            message=f"Illegal output extension: {extension!r}",
         )
 
     prefix = MODE_PREFIXES[mode]
-    safe_name = sanitize_filename_segment(candidate_name, fallback="候选人")
-    safe_role = sanitize_filename_segment(role, fallback="端到端算法工程师")
+    safe_name = sanitize_filename_segment(candidate_name, fallback="Candidates")
+    safe_role = sanitize_filename_segment(role, fallback="End-to-end algorithm engineer")
     return f"{prefix}-{safe_name}-{safe_role}{ext}"
 
 
@@ -98,7 +102,7 @@ def _validate_external_path(path: Path, repo_root: Path) -> Path:
     if _is_within_directory(resolved, repo_root):
         raise UnsafeOutputPathError(
             code="FORBIDDEN_REPO_WRITE",
-            message=f"候选人中间产物与报告不得写入 Skill 仓库目录内: {resolved}",
+            message=f"The intermediate products and reports of candidates shall not be included in the report Skill In the repository directory: {resolved}",
         )
     return resolved
 
@@ -117,7 +121,7 @@ def resolve_safe_output_path(
     if conflict not in {"suffix", "error"}:
         raise UnsafeOutputPathError(
             code="INVALID_CONFLICT_POLICY",
-            message=f"不支持的冲突处理策略 '{conflict}'，可选值: suffix, error",
+            message=f"Unsupported conflict management strategy '{conflict}',Optional value: suffix, error",
         )
 
     repo_root = (skill_repo_root or SKILL_REPO_ROOT).resolve()
@@ -126,7 +130,7 @@ def resolve_safe_output_path(
     if raw_dir.exists() and not raw_dir.is_dir():
         raise UnsafeOutputPathError(
             code="OUTPUT_DIR_NOT_A_DIRECTORY",
-            message=f"输出目录路径不是文件夹: {raw_dir}",
+            message=f"Output directory path is not a file Catalog: {raw_dir}",
         )
 
     resolved_dir = raw_dir.resolve()
@@ -134,8 +138,8 @@ def resolve_safe_output_path(
         raise UnsafeOutputPathError(
             code="FORBIDDEN_REPO_WRITE",
             message=(
-                f"出于候选人隐私保护，严禁将报告写入 Skill 仓库目录内: {resolved_dir} "
-                f"（仓库根目录: {repo_root}）。请指定仓库外的输出目录。"
+                f"Protection of candidates ' privacy,It's forbidden to write. Skill In the repository directory: {resolved_dir} "
+                f"(Repository Root Directory: {repo_root}).Please specify the output directory outside the repository.."
             ),
         )
 
@@ -145,12 +149,12 @@ def resolve_safe_output_path(
     if not _is_within_directory(candidate_path, resolved_dir):
         raise UnsafeOutputPathError(
             code="PATH_TRAVERSAL_BLOCKED",
-            message=f"检测到路径穿越风险，已拒绝目标路径: {candidate_path}",
+            message=f"We've detected a routing risk.,Target path rejected: {candidate_path}",
         )
     if _is_within_directory(candidate_path, repo_root):
         raise UnsafeOutputPathError(
             code="FORBIDDEN_REPO_WRITE",
-            message=f"目标文件路径落入 Skill 仓库目录内，已拒绝: {candidate_path}",
+            message=f"Target file path into Skill In the repository directory,Rejected: {candidate_path}",
         )
 
     if not candidate_path.exists() and not candidate_path.is_symlink():
@@ -159,7 +163,7 @@ def resolve_safe_output_path(
     if conflict == "error":
         raise UnsafeOutputPathError(
             code="OUTPUT_ALREADY_EXISTS",
-            message=f"目标文件已存在且策略为禁止覆盖: {candidate_path}",
+            message=f"Target file exists and the strategy is to ban coverage: {candidate_path}",
         )
 
     stem = candidate_path.stem
@@ -171,7 +175,7 @@ def resolve_safe_output_path(
 
     raise UnsafeOutputPathError(
         code="TOO_MANY_CONFLICTS",
-        message=f"同名文件过多（超过 999 个），请手动清理输出目录: {resolved_dir}",
+        message=f"Too many files with the same name(Over 999 individual),Please clear the output directory manually.: {resolved_dir}",
     )
 
 
@@ -223,12 +227,12 @@ def write_safe_output(
                 if conflict == "error":
                     raise UnsafeOutputPathError(
                         code="OUTPUT_ALREADY_EXISTS",
-                        message=f"目标文件已存在且策略为禁止覆盖: {candidate}",
+                        message=f"Target file exists and the strategy is to ban coverage: {candidate}",
                     )
         else:
             raise UnsafeOutputPathError(
                 code="TOO_MANY_CONFLICTS",
-                message=f"同名文件过多（超过 999 个），请手动清理输出目录: {resolved_dir}",
+                message=f"Too many files with the same name(Over 999 individual),Please clear the output directory manually.: {resolved_dir}",
             )
     except Exception:
         try:
@@ -253,7 +257,7 @@ def write_safe_external_file(
     if requested.name in {"", ".", ".."}:
         raise UnsafeOutputPathError(
             code="INVALID_OUTPUT_PATH",
-            message=f"输出文件路径缺少有效文件名: {path}",
+            message=f"Output file path missing valid file First Name: {path}",
         )
     parent = _validate_external_path(requested.parent, repo_root)
     parent.mkdir(parents=True, exist_ok=True)
@@ -271,7 +275,7 @@ def write_safe_external_file(
         except FileExistsError as exc:
             raise UnsafeOutputPathError(
                 code="OUTPUT_ALREADY_EXISTS",
-                message=f"目标文件已存在，拒绝覆盖: {target}",
+                message=f"Target file already exists,Deny Overwrite: {target}",
             ) from exc
     finally:
         try:
@@ -285,16 +289,16 @@ def write_safe_external_file(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="safe_output.py",
-        description="安全解析并原子写入候选人面试考题/研究报告（禁止写入 Skill 仓库）。",
+        description="Safe resolution and atom writing on candidate interview questions/Studies(Ban Writing Skill Warehouse).",
     )
-    parser.add_argument("--output-dir", required=True, help="输出目录（必须位于 Skill 仓库之外）")
-    parser.add_argument("--candidate-name", default="", help="候选人姓名")
-    parser.add_argument("--role", default="", help="目标岗位")
-    parser.add_argument("--mode", choices=("quick", "research"), default="quick", help="输出模式")
-    parser.add_argument("--conflict", choices=("suffix", "error"), default="suffix", help="重名冲突策略")
-    parser.add_argument("--extension", default=".md", help="输出文件扩展名（默认 .md）")
-    parser.add_argument("--input-file", help="待写入的内容文件路径；不提供且非 --dry-run 时从 stdin 读取")
-    parser.add_argument("--dry-run", action="store_true", help="仅校验并输出目标安全路径，不写入文件")
+    parser.add_argument("--output-dir", required=True, help="Output Directory(It has to be in Skill Outside the warehouse)")
+    parser.add_argument("--candidate-name", default="", help="Name of candidate")
+    parser.add_argument("--role", default="", help="Target position")
+    parser.add_argument("--mode", choices=("quick", "research"), default="quick", help="Output Mode")
+    parser.add_argument("--conflict", choices=("suffix", "error"), default="suffix", help="Renamed Conflict Strategy")
+    parser.add_argument("--extension", default=".md", help="Output File Extension(Default .md)")
+    parser.add_argument("--input-file", help="Content file path to write;Not provided and not provided --dry-run Time From stdin Read")
+    parser.add_argument("--dry-run", action="store_true", help="Verify and output target secure path only,Do Not Write File")
     return parser
 
 

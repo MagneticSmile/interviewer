@@ -13,64 +13,83 @@
   "competency_coverage": [
     {
       "dimension": "system_architecture",
-      "covered_question_ids": ["q_001"],
-      "priority_focus": "扩散多模态轨迹规划架构、锚点先验与 Scorer 设计"
+      "covered_question_ids": [
+        "q_001"
+      ],
+      "priority_focus": "Proliferation of multi-modular trajectory planning architecture,Antecedent to anchor Scorer Design"
     },
     {
       "dimension": "deployment_engineering",
-      "covered_question_ids": ["q_002"],
-      "priority_focus": "Orin-X TensorRT FP16 延迟口径与车端并发 P99 控制"
+      "covered_question_ids": [
+        "q_002"
+      ],
+      "priority_focus": "Orin-X TensorRT FP16 Delay caliber and end of car P99 Control"
     },
     {
       "dimension": "evaluation_methodology",
-      "covered_question_ids": ["q_002"],
-      "priority_focus": "闭环仿真碰撞率与实车 MPI 归因口径"
+      "covered_question_ids": [
+        "q_002"
+      ],
+      "priority_focus": "Close ring simulation of collision rate and real vehicle MPI Credit calibration"
     },
     {
       "dimension": "individual_ownership",
-      "covered_question_ids": ["q_003"],
-      "priority_focus": "ALM-iLQR 安全护栏中候选人个人职责与收敛工程细节"
+      "covered_question_ids": [
+        "q_003"
+      ],
+      "priority_focus": "ALM-iLQR Details on the personal responsibilities of candidates in the security fence and the enrichment project"
     },
     {
       "dimension": "coding_algorithms",
-      "covered_question_ids": ["q_code_01"],
-      "priority_focus": "端到端多模态候选轨迹动态规划平滑选择实现与边界健壮性"
+      "covered_question_ids": [
+        "q_code_01"
+      ],
+      "priority_focus": "End-to-end multi-mode candidate trajectories dynamically planned smooth choices to achieve robustness with borders"
     }
   ],
   "project_questions": [
     {
       "question_id": "q_001",
       "project_id": "proj_01",
-      "section_title": "基于 Diffusion Policy 的城市 NOA 端到端轨迹规划",
-      "difficulty": "深入",
+      "section_title": "Based on Diffusion Policy Cities NOA End-to-end trajectory planning",
+      "difficulty": "Deep",
       "estimated_minutes": 12,
-      "competency_dimensions": ["system_architecture", "algorithm_depth"],
-      "target_claim_ids": ["clm_001"],
-      "source_block_ids": ["blk_0004"],
-      "source_excerpt": "采用锚点轨迹初始化结合 2 步 DDIM 采样生成 K=6 条 5 秒候选轨迹，并设计 Scorer Head 综合安全性与舒适度打分。",
-      "evidence_ids": ["evd_001"],
-      "question_text": "你在扩散规划模型中结合锚点轨迹初始化并将 DDIM 压缩到 2 步采样生成 K=6 条 5 秒候选轨迹，锚点集合是如何构建的？相比多步去噪，2 步采样在无保护左转或施工绕行博弈场景下是否出现过模式坍塌，你是如何定量验证并结合 Scorer Head 缓解的？",
-      "verification_intent": "核实候选人是否真正独立设计与调优过少步扩散轨迹规划及打分头，而非套用开源配置。",
+      "competency_dimensions": [
+        "system_architecture",
+        "algorithm_depth"
+      ],
+      "target_claim_ids": [
+        "clm_001"
+      ],
+      "source_block_ids": [
+        "blk_0004"
+      ],
+      "source_excerpt": "Initialise combination of anchor tracks 2 Step DDIM Sample Generation K=6 Article 5 Second Candidate Track,And design Scorer Head Integrated security and comfort score.",
+      "evidence_ids": [
+        "evd_001"
+      ],
+      "question_text": "You combine the anchor tracks in the proliferation planning model and start it up. DDIM Compression to 2 Step Sample Generation K=6 Article 5 Second Candidate Track,How do we build the anchor collection??More pace than noise.,2 Has there been a pattern collapse in the unprotected left or construction round game scene?,How do you quantify and combine? Scorer Head Mitigation?",
+      "verification_intent": "Verification of the true independence of the candidate in designing and adapting less advanced proliferation trajectory planning and scoring Head,Instead of applying open source configuration.",
       "reference_points": [
-        "能清晰说明锚点轨迹聚类方式（如 k-means 按曲率/速度分桶）及非典型绕行场景残差覆盖边界",
-        "能给出 2 步与更多采样步数在多模态多样性与闭环碰撞率上的消融权衡",
-        "能交代 Scorer Head 的正负样本构造、安全/舒适度多任务权重及防止开环过拟合的方法"
+        "It gives a clear indication of how the anchor tracks are concentrated.(Like k-means Curverate/Speed-Score)And atypical sidewalks of the border.",
+        "Can give 2 The trade-off between steps and more sampling steps on the reduction of polymodular diversity and close-ring collision rates",
+        "I can explain. Scorer Head ..of the,Clear./Comfortable multi-task weights and ways to prevent open-ring alignment"
       ],
       "acceptable_alternatives": [
-        "可使用不同锚点聚类、采样器或候选筛选策略；应能说明与场景覆盖、延迟和闭环指标的权衡。"
+        "Different anchor groups can be used,Sampler or Candidate Filter Policy;Should describe and cover the scene,Balance between delayed and closed-ring indicators."
       ],
       "red_flags": [
-        "无法说明锚点数量、坐标系或步数压缩后的精度损失对比",
-        "将 Scorer 简单描述为对专家轨迹做 L2 回归而回避安全碰撞约束"
+        "Unable to specify number of anchors,Comparison of precision loss after compression of coordinates or steps",
+        "Will Scorer Brief description of the expert track. L2 Return to avoid safe collision limits"
       ],
       "follow_up_strategy": [
         {
-          "trigger": "候选人仅谈开环 L2 误差几乎无损",
-          "follow_up_question": "开环 L2 往往对模式坍塌不敏感，你在闭环仿真中遇到过哪些 2 步采样退化为居中保守轨迹的失败案例？"
+          "trigger": "The candidate only talks about the ring. L2 The error is almost intact.",
+          "follow_up_question": "Open L2 Often not sensitive to the collapse of the pattern.,What did you meet in the closed ring? 2 The failure of step-sampling to moderate conservative trajectory?"
         },
         {
-          "trigger": "候选人强调 Scorer 效果显著",
-          "follow_up_question": "如果 K=6 条候选轨迹在密集加塞中全都不满足安全约束，Scorer 排序之后系统如何兜底？"
+          "trigger": "Candidates stress Scorer Significant results",
+          "follow_up_question": "If K=6 None of the candidate tracks meet the security constraints in a dense gaza.,Scorer How does the system go down after sorting??"
         }
       ],
       "uses_unverified_research": true
@@ -78,32 +97,41 @@
     {
       "question_id": "q_002",
       "project_id": "proj_01",
-      "section_title": "基于 Diffusion Policy 的城市 NOA 端到端轨迹规划",
-      "difficulty": "中等",
+      "section_title": "Based on Diffusion Policy Cities NOA End-to-end trajectory planning",
+      "difficulty": "Medium",
       "estimated_minutes": 8,
-      "competency_dimensions": ["deployment_engineering", "evaluation_methodology"],
-      "target_claim_ids": ["clm_002"],
-      "source_block_ids": ["blk_0005"],
-      "source_excerpt": "在 Orin-X 平台完成 TensorRT FP16 推理部署，单帧耗时降至 18ms，闭环仿真碰撞率下降 35%，城区 MPI 提升 40%。",
-      "evidence_ids": ["evd_002"],
-      "question_text": "简历提到在 Orin-X 平台 TensorRT FP16 部署下单帧耗时降至 18ms，且闭环仿真碰撞率下降 35%、城区 MPI 提升 40%。请具体拆解 18ms 的统计口径（是否包含前后处理及并发 P99），以及碰撞率与 MPI 提升分别对比的基线模型是什么、如何剥离后处理安全护栏的贡献？",
-      "verification_intent": "核实部署延迟与业务指标的真实口径，确认候选人对端到端系统评测归因的严谨程度。",
+      "competency_dimensions": [
+        "deployment_engineering",
+        "evaluation_methodology"
+      ],
+      "target_claim_ids": [
+        "clm_002"
+      ],
+      "source_block_ids": [
+        "blk_0005"
+      ],
+      "source_excerpt": "Completed TensorRT FP16 deployment on the Orin-X platform; single-frame inference time decreased to 18 ms, closed-loop simulation collision rate decreased by 35%, and urban MPI improved by 40%.",
+      "evidence_ids": [
+        "evd_002"
+      ],
+      "question_text": "The curriculum vitae says Orin-X Platform TensorRT FP16 Deployment of single frame down to 18ms,And the collision rate is dropping. 35%,Urban MPI Raise 40%.Please remove them. 18ms Quantities of statistics(Whether to include pre- and post-processing and co-production P99),And the collision rate and... MPI What's the baseline model for increasing the comparison?,The contribution of the post-treatment security fence?",
+      "verification_intent": "Verification of the true calibre of delayed deployment and operational indicators,Confirmation of the degree of rigour with which candidates assess the attribution of end-to-end systems.",
       "reference_points": [
-        "明确拆分 GPU 推理、CPU 前后处理与显存拷贝耗时，并能给出车端满载并发时的 P99 表现",
-        "明确说明对比基线（如规则规划或上一代非扩散模型）、测试总里程及是否固定路线",
-        "能说明开启与关闭安全护栏时的消融差异，清晰界定模型本体增益"
+        "Clear Split GPU Inference,CPU Back-to-back processing and visual copy time,I can give you what's on the end of the car. P99 Performance",
+        "Clear definition of the comparative baseline(For example, rule planning or the non-proliferation model of the previous generation),Test the total mileage and fix the route",
+        "It's a sign of the difference between the absorption of the security fence and the closing.,Clear definition of model capital gain"
       ],
       "acceptable_alternatives": [
-        "可采用其他一致的延迟分位数、仿真或实车统计口径；需说明统计范围及与简历数字的可比性。"
+        "Other consistent delayed scores may be used,Simulation or physical calibration;Need for statistical coverage and comparability with curriculum vitae figures."
       ],
       "red_flags": [
-        "将纯 trtexec 平均延迟当成整车端到端周期，且不了解车端并发抢占",
-        "无法说清基线版本、仿真他车反应模型或接管统计口径"
+        "Will be pure trtexec Average delay as whole-to-end cycle,I don't know about the end of the car.",
+        "Cannot state baseline version,Simulate his car reaction model or take over the statistical caliber."
       ],
       "follow_up_strategy": [
         {
-          "trigger": "候选人表示 18ms 为纯推理引擎耗时",
-          "follow_up_question": "加上感知特征对齐、Scorer 后处理与 iLQR 优化后整链路耗时多少？你们是如何优化瓶颈算子的？"
+          "trigger": "Candidates indicate 18ms Time for pure reasoning engines.",
+          "follow_up_question": "Add the sensory signature alignment.,Scorer Post-treatment and iLQR How much time does it take to optimize the whole chain??How did you optimize the bottlenecks??"
         }
       ],
       "uses_unverified_research": false
@@ -111,31 +139,40 @@
     {
       "question_id": "q_003",
       "project_id": "proj_02",
-      "section_title": "端到端与 iLQR 安全护栏耦合优化",
-      "difficulty": "中等",
+      "section_title": "End-to-end with iLQR Security fences optimized",
+      "difficulty": "Medium",
       "estimated_minutes": 8,
-      "competency_dimensions": ["individual_ownership", "algorithm_depth"],
-      "target_claim_ids": ["clm_003"],
-      "source_block_ids": ["blk_0007"],
-      "source_excerpt": "参与设计神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理优化框架，引入基于 SDF 的避障势场约束并处理非凸避障问题。",
-      "evidence_ids": ["evd_002"],
-      "question_text": "在神经网络初值 + 增广拉格朗日（ALM）iLQR 后处理框架中，你个人具体负责了哪部分实现？当端到端网络输出初值落入障碍物 SDF 不可行区域或 ALM 罚系数引发震荡时，你们如何保障单帧时间预算内稳定收敛与安全降级？",
-      "verification_intent": "核实‘参与设计’中的真实个人代码边界，并验证候选人对非凸数值优化收敛与安全降级的实战经验。",
+      "competency_dimensions": [
+        "individual_ownership",
+        "algorithm_depth"
+      ],
+      "target_claim_ids": [
+        "clm_003"
+      ],
+      "source_block_ids": [
+        "blk_0007"
+      ],
+      "source_excerpt": "Participating in the design of the initial neural network + Shang LaGrand(ALM)iLQR Reprocessing optimization framework,Include Based SDF and dealing with non-bullying barriers.",
+      "evidence_ids": [
+        "evd_002"
+      ],
+      "question_text": "At the beginning of the neural network + Shang LaGrand(ALM)iLQR Reprocessing framework,Which part of it you personally are responsible for??The primary value of the end-to-end network output falls into a barrier Objects SDF Not feasible area or area ALM When the penalty factor causes a shock,How do you guarantee a stable harvest and a downgrading of security within a single time frame??",
+      "verification_intent": "Verification'Participation in design'the actual personal code boundary,and validates the candidates ' operational experience in optimizing the uptake and security downgrade of non-comb values.",
       "reference_points": [
-        "能明确界定个人负责的模块（如 SDF 梯度构建、ALM 乘子更新或降级状态机）",
-        "能讲清 Hessian 正则化、步长线搜索与迭代超时后的可行轨迹兜底方案",
-        "能说明神经轨迹与优化轨迹分歧时的平滑过渡机制以避免方向盘高频抖动"
+        "Modules that clearly define individual responsibility(Like SDF Gradient Build,ALM Multiplier update or downgrader)",
+        "I can explain. Hessian Regular,Step long lines of search and a possible trajectories after time out",
+        "A smooth transition mechanism to avoid high-frequency shivering on the steering wheel when the neurotrack is at variance with the optimized trajectory Move!"
       ],
       "acceptable_alternatives": [
-        "可使用其他约束处理或优化器结构；应交代收敛判据、计算预算和安全降级策略。"
+        "Other binding processor structures may be used;We're gonna have to file a deposition.,Budget calculation and security downgrading strategy."
       ],
       "red_flags": [
-        "只复述 iLQR 教科书公式，无法说明个人提交的模块或一次真实发散排障经历"
+        "Repeat only iLQR Textbook formula,Unable to describe a module or a real release experience submitted by an individual"
       ],
       "follow_up_strategy": [
         {
-          "trigger": "候选人答出 ALM 罚参数调节",
-          "follow_up_question": "能举一个实车或仿真中因罚权重设置不当导致无故急刹或贴边画龙的定位与修复案例吗？"
+          "trigger": "Candidate Answers ALM Adjustment of penalty parameters",
+          "follow_up_question": "Can you pick up a case where a real car or a simulation resulted in an unprovoked brake or a sticky painting dragon being positioned and repaired because of an inappropriate weighting??"
         }
       ],
       "uses_unverified_research": false
@@ -143,35 +180,41 @@
   ],
   "coding_assessment": {
     "question_id": "q_code_01",
-    "title": "多模态候选轨迹序列的动态规划平滑选择",
-    "related_project_ids": ["proj_01", "proj_02"],
-    "related_claim_ids": ["clm_001", "clm_003"],
+    "title": "Dynamically planned smoothing options for multimodular candidate trajectories",
+    "related_project_ids": [
+      "proj_01",
+      "proj_02"
+    ],
+    "related_claim_ids": [
+      "clm_001",
+      "clm_003"
+    ],
     "coding_category": "algorithms_dp_greedy",
     "estimated_minutes": 20,
     "algorithm_paradigm": "dp",
-    "prompt": "在端到端轨迹规划中，规划器在连续 T 个决策阶段各生成 M 条候选局部轨迹（已知每条候选轨迹的 Scorer 综合得分与末端横向偏移量）。为了兼顾单步轨迹得分与相邻阶段间的横向切换平滑性，请用 Python 实现基于动态规划的最优轨迹序列选择函数。",
+    "prompt": "End-to-end trajectory planning,The planner is continuing. T Generations by decision-making phase M Can not open message(Every candidate we know of. Scorer Combined score and end-end horizontal offset).To balance a one-step trajectories with a lateral transition between the adjacent stages,Please. Python Accomplish the best track sequence selection function based on dynamic planning.",
     "requirements": [
-      "实现 select_optimal_trajectory_sequence(scores, lateral_offsets, switch_weight)，其中 scores 与 lateral_offsets 形状为 (T, M)，switch_weight >= 0。",
-      "相邻切换惩罚为 switch_weight * (lateral_offsets[t][j] - lateral_offsets[t-1][i]) ** 2，最大化总目标：sum(scores[t][idx_t]) - sum(切换惩罚)。",
-      "返回 (max_total_score, best_indices)，其中 max_total_score 保留 4 位小数，best_indices 为长度为 T 的索引列表。",
-      "妥善处理 T == 0、M == 0、T == 1 等边界情况，并分析时间与空间复杂度。"
+      "Achieved select_optimal_trajectory_sequence(scores, lateral_offsets, switch_weight),of which scores with lateral_offsets Shape with (T, M),switch_weight >= 0.",
+      "The next-to-side penalty is switch_weight * (lateral_offsets[t][j] - lateral_offsets[t-1][i]) ** 2,Maximizing the overall goal:sum(scores[t][idx_t]) - sum(Toggle Punishment).",
+      "Back (max_total_score, best_indices),of which max_total_score Reservations 4 Digits,best_indices With length as T List of Indexes.",
+      "Properly handled. T == 0,M == 0,T == 1 Waiting for the border,And analyze time and space complexity. degrees."
     ],
     "scoring_points": [
-      "动态规划状态定义与状态转移方程正确",
-      "正确维护前驱索引并回溯还原完整轨迹选择序列",
-      "空输入、单步与零惩罚权重等边界条件处理健壮",
-      "准确分析 O(T * M^2) 复杂度及有序横向偏移下的斜率/凸包优化思路"
+      "Dynamic planning status definition and state transfer equation correct",
+      "Correctly maintain pre-indexed and backtrace full track selection sequence",
+      "Empty Input,Border conditions such as one-step and zero-punitive weights deal with robustness",
+      "Accurate analysis O(T * M^2) Slash under complexity and orderly horizontal deviation/Magnum Optimization"
     ],
-    "example_io": "scores = [[8.0, 6.5, 5.0], [6.0, 9.0, 7.0], [8.5, 7.0, 6.0]]\nlateral_offsets = [[0.0, 1.5, 3.0], [0.2, 1.8, 3.2], [0.1, 1.6, 3.1]]\nprint(select_optimal_trajectory_sequence(scores, lateral_offsets, 1.0))\n# 输出: (22.45, [0, 0, 0])",
+    "example_io": "scores = [[8.0, 6.5, 5.0], [6.0, 9.0, 7.0], [8.5, 7.0, 6.0]]\nlateral_offsets = [[0.0, 1.5, 3.0], [0.2, 1.8, 3.2], [0.1, 1.6, 3.1]]\nprint(select_optimal_trajectory_sequence(scores, lateral_offsets, 1.0))\n# Output: (22.45, [0, 0, 0])",
     "reference_solution_python": "from typing import List, Tuple\n\n\ndef select_optimal_trajectory_sequence(\n    scores: List[List[float]],\n    lateral_offsets: List[List[float]],\n    switch_weight: float,\n) -> Tuple[float, List[int]]:\n    t_len = len(scores)\n    if t_len == 0:\n        return 0.0, []\n    m_len = len(scores[0])\n    if m_len == 0:\n        return 0.0, []\n\n    dp = [[float('-inf')] * m_len for _ in range(t_len)]\n    parent = [[-1] * m_len for _ in range(t_len)]\n\n    for j in range(m_len):\n        dp[0][j] = float(scores[0][j])\n\n    for t in range(1, t_len):\n        for j in range(m_len):\n            best_val = float('-inf')\n            best_prev = -1\n            cur_offset = lateral_offsets[t][j]\n            cur_score = scores[t][j]\n            for i in range(m_len):\n                diff = cur_offset - lateral_offsets[t - 1][i]\n                cand = dp[t - 1][i] + cur_score - switch_weight * (diff * diff)\n                if cand > best_val:\n                    best_val = cand\n                    best_prev = i\n            dp[t][j] = best_val\n            parent[t][j] = best_prev\n\n    last_idx = max(range(m_len), key=lambda j: dp[t_len - 1][j])\n    best_indices = [0] * t_len\n    cur = last_idx\n    for t in range(t_len - 1, -1, -1):\n        best_indices[t] = cur\n        cur = parent[t][cur]\n\n    return round(dp[t_len - 1][last_idx], 4), best_indices\n",
-    "complexity_analysis": "时间复杂度 O(T * M^2)，空间复杂度 O(T * M)。若横向偏移有序且 M 较大，二次平滑项可借助凸包优化（Convex Hull Trick）降至 O(T * M)。",
+    "complexity_analysis": "Time Complexity O(T * M^2),Space complexity O(T * M).If the horizontal deviation is orderly and M Large,Secondary smoothing item optimized by cam bag(Convex Hull Trick)Down to O(T * M).",
     "test_design": {
       "harness_origin": "same_model_generated",
       "independent_review_required": true,
       "verification_status": "SKIPPED_UNVERIFIED_NO_ISOLATION",
       "test_cases_summary": [
-        "多阶段动态规划结果与路径回溯",
-        "零切换权重、空输入、零候选与单阶段边界"
+        "Multistage dynamic planning results and path backtracking",
+        "Zero toggle weight,Empty Input,Zero candidate and single-stage boundary"
       ]
     },
     "test_harness_python": "score, idxs = select_optimal_trajectory_sequence([[8.0, 6.5, 5.0], [6.0, 9.0, 7.0], [8.5, 7.0, 6.0]], [[0.0, 1.5, 3.0], [0.2, 1.8, 3.2], [0.1, 1.6, 3.1]], 1.0)\nassert score == 22.45, f'Expected 22.45, got {score}'\nassert idxs == [0, 0, 0], f'Expected [0, 0, 0], got {idxs}'\n\n# Zero switch penalty selects per-step argmax\nscore0, idxs0 = select_optimal_trajectory_sequence([[8.0, 6.5], [6.0, 9.0], [8.5, 7.0]], [[0.0, 5.0], [0.0, 5.0], [0.0, 5.0]], 0.0)\nassert score0 == 25.5 and idxs0 == [0, 1, 0]\n\n# Boundary cases: T=0, M=0, T=1\nassert select_optimal_trajectory_sequence([], [], 1.0) == (0.0, [])\nassert select_optimal_trajectory_sequence([[]], [[]], 1.0) == (0.0, [])\nassert select_optimal_trajectory_sequence([[3.2, 7.5]], [[0.0, 1.2]], 2.0) == (7.5, [1])\nprint('ALL_CODING_ASSERTIONS_PASSED')"
@@ -181,8 +224,8 @@
     "unverified_research_marked": true,
     "protected_attributes_excluded": true,
     "notes": [
-      "evd_001 处于离线未联网状态，已标记 unverified_offline 且未引用任何虚构 URL，对应题目 q_001 已标记 uses_unverified_research=true。"
+      "evd_001 Offline unconnected,Marked unverified_offline No fiction cited. URL,Corresponding title q_001 Marked uses_unverified_research=true."
     ]
   },
-  "decision_disclaimer": "本报告仅作为技术面试核验参考材料，不构成自动化录用或淘汰决策，最终评估须由面试官结合现场作答综合判断。"
+  "decision_disclaimer": "This report serves only as reference material for technical interviews,Not constituting automated recruitment or phase-out decisions,The final assessment must be conducted by the interviewer in conjunction with a consolidated response.."
 }

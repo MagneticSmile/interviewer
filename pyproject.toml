@@ -5,21 +5,21 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "interviewer"
 version = "0.5.0"
-description = "自动驾驶端到端算法工程师证据驱动面试 Skill（Quick + Research 双模式，Knowledge V2）"
+description = "Auto-drive-to-end algorithm engineer evidence-driven interview Skill(Quick + Research Double Mode,Knowledge V2)"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 
-# 核心功能（.docx 结构化溯源解析、安全文件输出、Schema 与引用完整性校验、报告渲染）
-# 全部仅依赖 Python >= 3.10 标准库，无强制第三方运行时包；严禁运行时自动装包。
+# Core functions(.docx Structured retroactive resolution,Security File Output,Schema Verify with Reference Integrity,Report Render)
+# All depend on Python >= 3.10 Standard library,No mandatory third-party running packages;Automatically pack when embargoed.
 dependencies = []
 
 [project.optional-dependencies]
-# 旧版二进制 .doc 的 Python 降级解析后端（仅在无 LibreOffice/antiword/catdoc 时使用）
+# Old Binary .doc Yes. Python Declining Backend(Only nothing. LibreOffice/antiword/catdoc use)
 doc = [
   "olefile>=0.47,<1.0",
 ]
-# 开发与自动化测试依赖（标准库 unittest 亦可零依赖运行全部测试）
+# Development and automation test dependency(Standard library unittest It also depends on running all tests.)
 dev = [
   "pytest>=8.0,<9.0",
 ]
@@ -29,12 +29,12 @@ all = [
 ]
 
 [tool.interviewer.format-support]
-pdf = "由宿主 Agent 原生 Read 工具读取，并顺序分配 blk_XXXX 内容块编号；不支持纯扫描图片 OCR。"
-docx = "仅依赖 Python >= 3.10 标准库（zipfile + expat + ElementTree），保留标题/段落/列表/表格及稳定 block_id 与 XPath 溯源。"
-doc_priority_1 = "系统命令 libreoffice / soffice（临时独立用户配置 + 资源限制无头转 .docx 后走高保真解析，失败自动降级）"
-doc_priority_2 = "系统命令 antiword 或 catdoc（输出带 block_id 的段落文本与结构展平告警，失败自动降级）"
-doc_priority_3 = "可选 Python 依赖 olefile（pip install -e '.[doc]'，原始 OLE 流降级解码并附带高可见度告警）"
-doc_fallback_failure = "无可用后端返回退出码 3（DOC_PARSER_UNAVAILABLE）；全部可用后端失败返回退出码 1（DOC_EXTRACTION_FAILED），绝不自动装包。"
+pdf = "Host Agent Native Read Tool Read,Distribution in Order blk_XXXX Content Block Numbering;Could not close temporary folder: %s OCR."
+docx = "Only dependent Python >= 3.10 Standard library(zipfile + expat + ElementTree),Retain Title/Paragraph/List/Tables and stability block_id with XPath Trace."
+doc_priority_1 = "System Command libreoffice / soffice(Temporary independent user configuration + Resource constraints do not turn around .docx I'm going to go back to Kosaku.,Failed to automatically downgrade)"
+doc_priority_2 = "System Command antiword or catdoc(Output Belt block_id The text of the paragraph and the structure of the statement,Failed to automatically downgrade)"
+doc_priority_3 = "Optional Python Dependency olefile(pip install -e '.[doc]',Original OLE Drop-down decoding and high-visibility alert.)"
+doc_fallback_failure = "No backend returned exit code 3(DOC_PARSER_UNAVAILABLE);All available backends failed to return exit Code 1(DOC_EXTRACTION_FAILED),Never pack automatically.."
 
 [tool.setuptools]
 py-modules = []

@@ -27,44 +27,44 @@ if str(SCRIPTS_DIR) not in sys.path:
 from safe_output import UnsafeOutputPathError, write_safe_output  # noqa: E402
 from validate_artifacts import load_bundle_from_dir, validate_research_bundle  # noqa: E402
 
-CHINESE_NUMERALS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+CHINESE_NUMERALS = ["One.", "Two.", "III", "Four.", "Five.", "Six.", "VII", "VIII", "Nine.", "Ten."]
 
 ORIGIN_LABELS = {
-    "source_verified": "一手外部资料（已核验出处）",
-    "local_reference": "本地知识参考（local_reference，非外部已核验）",
-    "unverified_no_network": "离线未核验（宿主无联网能力）",
+    "source_verified": "Firsthand external information(Verifyed)",
+    "local_reference": "Local knowledge reference(local_reference,Non-external verified)",
+    "unverified_no_network": "Offline unverified(Hosts are not connected)",
     # Backward display fallbacks
-    "external_verified": "外部资料（已联网核验）",
-    "local_knowledge_base": "本地知识参考（local_reference）",
+    "external_verified": "External information(Networked validation)",
+    "local_knowledge_base": "Local knowledge reference(local_reference)",
 }
 
 STATUS_LABELS = {
-    "source_verified": "source_verified（已核验一手来源）",
-    "local_reference_only": "local_reference_only（仅本地参考，不等同外部核验）",
-    "partially_verified": "partially_verified（部分核验）",
-    "unverified_offline": "unverified_offline（离线未核验）",
+    "source_verified": "source_verified(Checked source)",
+    "local_reference_only": "local_reference_only(Local reference only,Not equal to external verification)",
+    "partially_verified": "partially_verified(Partial verification)",
+    "unverified_offline": "unverified_offline(Offline unverified)",
 }
 
 CLARITY_LABELS = {
-    "clear_individual": "个人贡献较清晰",
-    "mixed_team": "团队混合表述（需核实个人边界）",
-    "ambiguous": "归属模糊（重点核实）",
-    "unstated": "未说明",
+    "clear_individual": "Personal contributions are clearer",
+    "mixed_team": "Group Mixed Presentation(Individual boundaries to be verified)",
+    "ambiguous": "Fuzzy attribution(Focus verification)",
+    "unstated": "Not specified",
 }
 
 CODING_CATEGORY_LABELS = {
-    "tensor_ops": "张量操作与广播（tensor_ops）",
-    "numerical_stability": "数值稳定性（numerical_stability）",
-    "geometry_math": "3D 几何与坐标计算（geometry_math）",
-    "training_debugging": "训练调试与排障（training_debugging）",
-    "algorithms_dp_greedy": "算法基础：DP / 贪心（algorithms_dp_greedy）",
-    "system_data_pipeline": "数据流水线与系统工程（system_data_pipeline）",
+    "tensor_ops": "Block Operations and Broadcast(tensor_ops)",
+    "numerical_stability": "Numerical stability(numerical_stability)",
+    "geometry_math": "3D Geometric and Coordinate Calculation(geometry_math)",
+    "training_debugging": "Training debugging and debilitation(training_debugging)",
+    "algorithms_dp_greedy": "Algorithm Basis:DP / Greedy.(algorithms_dp_greedy)",
+    "system_data_pipeline": "Data flow lines and systems engineering(system_data_pipeline)",
 }
 
 HARNESS_ORIGIN_LABELS = {
-    "independent_verifier": "独立测试设计（independent_verifier）",
-    "curated_benchmark": "审核题库基准（curated_benchmark）",
-    "same_model_generated": "同模型自生成断言（需独立复核，不单独证明答案正确）",
+    "independent_verifier": "Independent test design(independent_verifier)",
+    "curated_benchmark": "Review library benchmark(curated_benchmark)",
+    "same_model_generated": "Same model self-generated assertion(Subject to independent review,Not to prove the answer alone.)",
 }
 
 
@@ -90,42 +90,42 @@ def render_research_markdown(
     duration = questions_doc["interview_duration_minutes"]
     alloc = questions_doc["time_budget_allocation"]
 
-    lines.append(f"# 面试研究报告：{candidate}（{role} · {duration} 分钟方案）")
+    lines.append(f"# Interview studies:{candidate}({role} · {duration} Minute Scheme)")
     lines.append("")
     lines.append(f"> {questions_doc['decision_disclaimer']}")
     lines.append("")
 
     # 0. Resume Profile & Time Budget
-    lines.append("## 0. 简历语义画像、解析质量与时间预算")
+    lines.append("## 0. Semantic portrait of curriculum vitae,Analysis of quality and time budget")
     lines.append("")
     lines.append(
-        f"- 源文件：`{extraction['file_name']}`（解析器：`{extraction['parser']}`，内容块：`{extraction['stats']['block_count']}`）"
+        f"- Source File:`{extraction['file_name']}`(Parser:`{extraction['parser']}`,Content Blocks:`{extraction['stats']['block_count']}`)"
     )
-    lines.append(f"- 经验与方向：{summary['experience_level']} · 核心领域：{' / '.join(summary['primary_domains'])}")
-    lines.append(f"- 工程侧重点：{summary['engineering_focus']}（溯源：`{', '.join(summary['source_block_ids'])}`）")
+    lines.append(f"- Experience and direction:{summary['experience_level']} · Core areas:{' / '.join(summary['primary_domains'])}")
+    lines.append(f"- Project focus:{summary['engineering_focus']}(Trace:`{', '.join(summary['source_block_ids'])}`)")
     if extraction["warnings"]:
-        warn_str = "；".join(f"{w['code']}（{w['message']}）" for w in extraction["warnings"])
-        lines.append(f"- 解析质量告警：{warn_str}")
+        warn_str = ";".join(f"{w['code']}({w['message']})" for w in extraction["warnings"])
+        lines.append(f"- Parsing quality alerts:{warn_str}")
     else:
-        lines.append("- 解析质量告警：无")
+        lines.append("- Parsing quality alerts:None")
     if profile["prompt_injection_signals"]:
         sig_ids = ", ".join(s["block_id"] for s in profile["prompt_injection_signals"])
-        lines.append(f"- 提示词注入信号：在 `{sig_ids}` 检测到疑似非简历指令文本，已按不可信数据忽略。")
+        lines.append(f"- Injection of a hint:Yes. `{sig_ids}` Suspected non-curricular command text detected,Ignored with unreliable data.")
     lines.append("")
-    lines.append(f"### 面试时间预算分配（总计 {alloc['total_minutes']} 分钟）")
+    lines.append(f"### Budget allocation for interview time(Total {alloc['total_minutes']} min)")
     lines.append("")
-    lines.append("| 环节 | 预算时长 | 说明 |")
+    lines.append("| Link | Budget period | Annotations |")
     lines.append("| :--- | :--- | :--- |")
-    lines.append(f"| 开场与背景对齐 | {alloc['intro_minutes']} 分钟 | 快速核对核心项目角色边界 |")
-    lines.append(f"| 项目与技术深挖 | {alloc['project_qa_minutes']} 分钟 | 覆盖以下高优先级核验问题 |")
-    lines.append(f"| 代码能力考核 | {alloc['coding_minutes']} 分钟 | 现场编程 + 边界用例与复杂度追问 |")
-    lines.append(f"| 候选人提问与收尾 | {alloc['candidate_qa_minutes']} 分钟 | 双向沟通与岗位预期对齐 |")
+    lines.append(f"| Start and Background Alignment | {alloc['intro_minutes']} min | Quick check core project role boundaries |")
+    lines.append(f"| Project and technical digging | {alloc['project_qa_minutes']} min | Covers the following high priority verification issues |")
+    lines.append(f"| Code competency assessment | {alloc['coding_minutes']} min | Field programming + Border use and complexity |")
+    lines.append(f"| Questions by candidates and closing | {alloc['candidate_qa_minutes']} min | Two-way communication and alignment of job expectations |")
     lines.append("")
 
     # 1. Project & Claim Traceability Table
-    lines.append("## 1. 项目拆解与候选人技术声明（自述溯源）")
+    lines.append("## 1. Project dismantling and technical statements of candidates(Self-Retroactive)")
     lines.append("")
-    lines.append("| 声明 ID | 所属项目 | 溯源块 | 重要度 | 贡献清晰度 | 候选人自述摘要 | 待核验要点 |")
+    lines.append("| Statement ID | Items covered | Trace Block | Importance | Contribution Clarity | Summaries of candidates | Points to be verified |")
     lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
     project_names = {p["project_id"]: p["name"] for p in profile["projects"]}
     for claim in claims_doc["claims"]:
@@ -133,7 +133,7 @@ def render_research_markdown(
         blocks_str = ", ".join(claim["source_block_ids"])
         importance = claim.get("importance", "medium")
         clarity = CLARITY_LABELS.get(claim["contribution_clarity"], claim["contribution_clarity"])
-        targets = "；".join(claim["verification_targets"])
+        targets = ";".join(claim["verification_targets"])
         stmt = claim["statement"].replace("|", "\\|")
         lines.append(
             f"| `{claim['claim_id']}` | {proj_label} | `{blocks_str}` | `{importance}` | {clarity} | {stmt} | {targets} |"
@@ -141,20 +141,20 @@ def render_research_markdown(
     lines.append("")
 
     # 2. Technical Research Evidence (Strict local_reference vs source_verified separation)
-    lines.append("## 2. 技术研究资料（区分 `source_verified` 与 `local_reference`，不证明个人贡献）")
+    lines.append("## 2. Technical research information(Distinction `source_verified` with `local_reference`,No proof of personal contribution)")
     lines.append("")
-    net_status = "已启用联网检索" if evidence_doc["network_access_available"] else "离线模式（未联网，需外部核验的条目均标为未核验）"
-    lines.append(f"- 宿主联网状态：{net_status}")
+    net_status = "Network search enabled" if evidence_doc["network_access_available"] else "Offline Mode(Not connected,Items subject to external verification are marked as unapproved)"
+    lines.append(f"- Host networking status:{net_status}")
     loading_rec = evidence_doc.get("knowledge_loading_record")
     if loading_rec:
         loaded_str = ", ".join(f"`{p}`" for p in loading_rec.get("selected_paths", []))
         lines.append(
-            f"- 知识按需加载记录：通过 `{loading_rec['selector']}`（模式：`{loading_rec['selection_mode']}`，"
-            f"预算上限 `{loading_rec['budget_max_total']}` 文件）加载 {len(loading_rec.get('selected_paths', []))} 份本地参考：{loaded_str}"
+            f"- Knowledge loads as required:Pass. `{loading_rec['selector']}`(Mode:`{loading_rec['selection_mode']}`,"
+            f"Budget ceiling `{loading_rec['budget_max_total']}` Documentation)Load {len(loading_rec.get('selected_paths', []))} Local Reference:{loaded_str}"
         )
     lines.append(
-        "- 可信度边界声明：读取本地知识库仅属 `local_reference`，绝不自动等同于 `source_verified`；"
-        "所有外部/本地技术资料仅提供行业基线，**不能用于证明候选人的个人贡献**。"
+        "- Credibility boundary statement:Read local knowledge base only `local_reference`,There's no automatic equivalent. `source_verified`;"
+        "All Externals/Local technology information provides industry baselines only,**Can not be used to prove the personal contribution of the candidate**."
     )
     lines.append("")
     for ev in evidence_doc["evidence_items"]:
@@ -162,26 +162,26 @@ def render_research_markdown(
         status_label = STATUS_LABELS.get(ev["verification_status"], ev["verification_status"])
         lines.append(f"### {ev['evidence_id']} · {ev['topic']}")
         lines.append(
-            f"- 关联声明：`{', '.join(ev['related_claim_ids'])}` | 来源类型：{origin_label} | 核验状态：{status_label}"
+            f"- Associated declaration:`{', '.join(ev['related_claim_ids'])}` | Source type:{origin_label} | Verify Status:{status_label}"
         )
-        lines.append(f"- 技术背景：{ev['technical_context']}")
+        lines.append(f"- Technical background:{ev['technical_context']}")
         if ev["sources"]:
             src_parts = []
             for s in ev["sources"]:
                 sid_prefix = f"[{s['source_id']}] " if s.get("source_id") else ""
-                src_parts.append(f"{sid_prefix}{s['title']}（`{s['reference']}`）")
-            lines.append(f"- 参考来源：{'；'.join(src_parts)}")
+                src_parts.append(f"{sid_prefix}{s['title']}(`{s['reference']}`)")
+            lines.append(f"- References:{';'.join(src_parts)}")
         else:
-            lines.append("- 参考来源：无外部核验来源（离线未验证，严禁视作已证实文献）")
-        lines.append("- 衍生核验视角：")
+            lines.append("- References:No external verification source(Offline unverified,It's forbidden to consider it a proven document.)")
+        lines.append("- Derivative verification perspective:")
         for angle in ev["verification_angles"]:
             lines.append(f"  - {angle}")
         lines.append("")
 
     # 3. Competency Coverage
-    lines.append("## 3. 岗位能力覆盖矩阵")
+    lines.append("## 3. A matrix of job competencies")
     lines.append("")
-    lines.append("| 能力维度 | 对应题目 ID | 本轮重点核验方向 |")
+    lines.append("| Capability dimension | Corresponding title ID | Focus Direction for current round |")
     lines.append("| :--- | :--- | :--- |")
     for cov in questions_doc["competency_coverage"]:
         qids = ", ".join(cov["covered_question_ids"])
@@ -189,7 +189,7 @@ def render_research_markdown(
     lines.append("")
 
     # 4. Part 1: Project Interview Questions
-    lines.append("第一部分：项目内容考核")
+    lines.append("Part I:Project content appraisal")
     lines.append("")
 
     grouped: OrderedDict[str, list[dict[str, Any]]] = OrderedDict()
@@ -197,31 +197,31 @@ def render_research_markdown(
         grouped.setdefault(q["section_title"], []).append(q)
 
     for sec_idx, (sec_title, qs) in enumerate(grouped.items(), start=1):
-        lines.append(f"{_cn_index(sec_idx)}、{sec_title}")
+        lines.append(f"{_cn_index(sec_idx)},{sec_title}")
         for q_idx, q in enumerate(qs, start=1):
-            unverified_note = " [含离线未核验参考，追问以候选人实际工程为准]" if q["uses_unverified_research"] else ""
+            unverified_note = " [Offline unverified reference,Question based on the actual work of the candidate]" if q["uses_unverified_research"] else ""
             lines.append(
-                f"{q_idx}. （{q['difficulty']} · 预计 {q['estimated_minutes']} 分钟）{q['question_text']}{unverified_note}"
+                f"{q_idx}. ({q['difficulty']} · Projected {q['estimated_minutes']} min){q['question_text']}{unverified_note}"
             )
-            ev_str = ", ".join(q["evidence_ids"]) if q["evidence_ids"] else "仅基于简历原文"
+            ev_str = ", ".join(q["evidence_ids"]) if q["evidence_ids"] else "Based on the original curriculum vitae only"
             lines.append(
-                f"   - 证据溯源：题目 `{q['question_id']}` · 声明 `{', '.join(q['target_claim_ids'])}` · "
-                f"简历块 `{', '.join(q['source_block_ids'])}` · 参考资料 `{ev_str}`"
+                f"   - Trace of evidence:Title `{q['question_id']}` · Statement `{', '.join(q['target_claim_ids'])}` · "
+                f"Curricula vitae `{', '.join(q['source_block_ids'])}` · References `{ev_str}`"
             )
-            lines.append(f"   - 原文依据：「{q['source_excerpt']}」")
-            lines.append(f"   - 技术考察目标：{q['verification_intent']}")
-            lines.append("   - 参考要点：")
+            lines.append(f"   - Original sources:「{q['source_excerpt']}」")
+            lines.append(f"   - Technical mission objectives:{q['verification_intent']}")
+            lines.append("   - Points for reference:")
             for pt in q["reference_points"]:
                 lines.append(f"     - {pt}")
-            lines.append("   - 可接受的替代技术解释：")
+            lines.append("   - Acceptable alternative technology interpretation:")
             for alt in q["acceptable_alternatives"]:
                 lines.append(f"     - {alt}")
-            lines.append("   - 风险信号（Red Flags）：")
+            lines.append("   - Risk signal(Red Flags):")
             for rf in q["red_flags"]:
                 lines.append(f"     - {rf}")
-            lines.append("   - 条件追问策略：")
+            lines.append("   - Conditional questioning strategy:")
             for fu in q["follow_up_strategy"]:
-                lines.append(f"     - 若「{fu['trigger']}」→ 追问：{fu['follow_up_question']}")
+                lines.append(f"     - If「{fu['trigger']}」→ Question:{fu['follow_up_question']}")
         lines.append("")
 
     # 5. Part 2: Coding Assessment
@@ -230,51 +230,51 @@ def render_research_markdown(
     test_design = coding["test_design"]
     harness_label = HARNESS_ORIGIN_LABELS.get(test_design["harness_origin"], test_design["harness_origin"])
 
-    lines.append("第二部分：代码能力考核题")
+    lines.append("Part II:Code Capability Examination")
     lines.append("")
-    lines.append(f"{coding['title']}（预计 {coding['estimated_minutes']} 分钟 · 题型：{cat_label}）")
+    lines.append(f"{coding['title']}(Projected {coding['estimated_minutes']} min · Theme:{cat_label})")
     lines.append(coding["prompt"])
     lines.append("")
-    lines.append("要求：")
+    lines.append("Request:")
     for idx, req in enumerate(coding["requirements"], start=1):
         lines.append(f"{idx}. {req}")
     lines.append("")
-    lines.append("评分点：")
+    lines.append("Score:")
     for pt in coding["scoring_points"]:
         lines.append(f"- {pt}")
     lines.append("")
-    lines.append("测试设计与独立性说明：")
-    lines.append(f"- 测试来源：{harness_label}")
-    lines.append(f"- 参考答案验证状态：{test_design['verification_status']}")
+    lines.append("Statement of test design and independence:")
+    lines.append(f"- Test Source:{harness_label}")
+    lines.append(f"- Reference answer validation status:{test_design['verification_status']}")
     lines.append(
-        f"- 需人工/独立复核：{'是（同模型自生成断言不单独证明参考答案正确）' if test_design['independent_review_required'] else '否'}"
+        f"- Manual/Independent review:{'Yes.(The self-generated assertion of the same model does not alone justify the reference answer)' if test_design['independent_review_required'] else 'Yes'}"
     )
     if test_design["verification_status"] == "SKIPPED_UNVERIFIED_NO_ISOLATION":
-        lines.append("- 代码未执行：当前环境不提供可信 OS 级隔离，参考答案与测试断言均未验证。")
+        lines.append("- Code not executed:Current environment does not provide credibility OS Class isolation,Neither the reference answer nor the test assertion were verified..")
     for tc in test_design["test_cases_summary"]:
-        lines.append(f"- 测试覆盖：{tc}")
+        lines.append(f"- Test Overwrite:{tc}")
     lines.append("")
-    lines.append("示例输入输出（供参考）：")
+    lines.append("Example Input Output(For information):")
     lines.append("```python")
     lines.append(coding["example_io"].strip())
     lines.append("```")
     lines.append("")
-    lines.append("参考答案：")
+    lines.append("References:")
     lines.append("```python")
     lines.append(coding["reference_solution_python"].strip())
     lines.append("```")
-    lines.append(f"复杂度分析：{coding['complexity_analysis']}")
+    lines.append(f"Complexity analysis:{coding['complexity_analysis']}")
     lines.append("")
 
     # 6. Evidence Review Summary
     review = questions_doc["evidence_review_summary"]
-    lines.append("## 4. 证据一致性核查摘要")
+    lines.append("## 4. Summary of evidence consistency verification")
     lines.append("")
-    lines.append(f"- 所有技术声明均溯源至简历内容块：{'是' if review['all_claims_grounded_in_blocks'] else '否'}")
-    lines.append(f"- 离线未核验研究资料已显式标注：{'是' if review['unverified_research_marked'] else '否'}")
-    lines.append(f"- 已排除与岗位无关的个人属性考核：{'是' if review['protected_attributes_excluded'] else '否'}")
+    lines.append(f"- All technical statements are traced back to curriculum vitae Blocks:{'Yes.' if review['all_claims_grounded_in_blocks'] else 'Yes'}")
+    lines.append(f"- Offline unverified research data visible:{'Yes.' if review['unverified_research_marked'] else 'Yes'}")
+    lines.append(f"- Personal attributes unrelated to the post have been excluded:{'Yes.' if review['protected_attributes_excluded'] else 'Yes'}")
     for note in review["notes"]:
-        lines.append(f"- 复核备注：{note}")
+        lines.append(f"- Review of notes:{note}")
     lines.append("")
 
     return "\n".join(lines)
@@ -283,11 +283,11 @@ def render_research_markdown(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="render_report.py",
-        description="将校验通过的 V0.5 Research 模式产物渲染为结构化 Markdown 面试研究报告。",
+        description="Validation V0.5 Research Mode production is structured Markdown Interview studies.",
     )
-    parser.add_argument("--bundle-dir", required=True, help="包含 5 个 JSON 产物的目录")
-    parser.add_argument("--output-dir", help="可选：安全写入目录（必须位于 Skill 仓库之外）；不填则输出到 stdout")
-    parser.add_argument("--conflict", choices=("suffix", "error"), default="suffix", help="重名冲突策略")
+    parser.add_argument("--bundle-dir", required=True, help="Organisation 5 individual JSON The catalogue of the product.")
+    parser.add_argument("--output-dir", help="Optional:Clear Writing Directory(It has to be in Skill Outside the warehouse);If not filled, output to stdout")
+    parser.add_argument("--conflict", choices=("suffix", "error"), default="suffix", help="Renamed Conflict Strategy")
     return parser
 
 
@@ -298,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         bundle = load_bundle_from_dir(Path(args.bundle_dir))
     except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
-        print(f"[ERROR] 加载产物失败: {exc}", file=sys.stderr)
+        print(f"[ERROR] Failed to load product: {exc}", file=sys.stderr)
         return 2
 
     errors = validate_research_bundle(**bundle)

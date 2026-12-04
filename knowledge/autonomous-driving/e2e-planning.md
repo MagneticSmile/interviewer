@@ -1,22 +1,22 @@
-# 端到端规划模型（e2e-planning）
+# End-to-end planning model(e2e-planning)
 
-> `local_reference`：按需加载的客观技术背景，不能用于证明候选人个人贡献。
+> `local_reference`:Objective technical background loaded on demand,Can't be used to prove the personal contribution of the candidate.
 
-## 核心架构与工程关注点
+## Core architecture and engineering focus
 
-- **输入与输出表征**：明确坐标系（自车坐标系/全局坐标系）、历史帧数、静态地图/动态障碍物/导航路由编码方式，以及未来轨迹时间步长（如 5s@10Hz）与状态维度（x, y, heading, v）。
-- **多模态轨迹建模**：城市博弈场景（无保护左转、绕行、加塞）存在天然多解性，常见方法包括锚点轨迹分类+残差回归、混合高斯（GMM）、Diffusion Policy 扩散去噪及候选轨迹 Scorer Head。
-- **因果混淆与惯性抄近道（Causal Confusion / Copycat Problem）**：模型过度依赖自车历史速度或加速度，导致起步迟疑或跟车追尾。常见缓解手段包括历史自车状态 Dropout、扰动增强、辅助预测任务与闭环微调。
-- **扩散模型实时性权衡**：采样步数、先验和求解器取决于具体模型与任务。DiffusionDrive 论文提出带多模态锚点的截断扩散，并报告其方案使用 2 步去噪；这不是所有扩散规划器的通用机制或性能保证。DDIM、DPM-Solver 等采样方法也不能与特定规划模型的实现直接等同。
-- **神经网络与规则安全护栏耦合**：量产系统通常采用“端到端主规划 + 规则/优化器安全校验或后处理”双层结构，核心难点在分歧阈值判定与防高频切换“画龙”。
+- **Enter and Output Expression**:Clear Coordinate System(Coordinate System/Global Coordinate System),History frame,Static Maps/Dynamic barriers/Navigation route code,And the long trajectories of the future.(Like 5s@10Hz)and state dimensions(x, y, heading, v).
+- **Multi-state trajectory modelling**:City game scene(Unprotected Left,Round,Gase.)It's natural.,Common methods include anchor trajectories+The cripple returns.,Mixed Goss(GMM),Diffusion Policy Spread out the noise and candidate trajectory Scorer Head.
+- **Confusion and inertia take a shortcut.(Causal Confusion / Copycat Problem)**:Model over-reliance on auto history speed or acceleration,It leads to delay in starting or tailing the car..Common mitigation means including historical self-carrying Dropout,Increased disturbance.,Subsistence prediction missions and close-ring fine-tuning.
+- **Proliferation model real-time trade-offs**:Sample steps,Precheck and solver depends on specific models and tasks.DiffusionDrive The paper suggests a break-up spread with a multi-mode anchor.,and report on its programme use 2 Step to Noise;This is not a general mechanism or performance assurance for all proliferation planners..DDIM,DPM-Solver Nor is the sampling method directly related to the realization of a specific planning model Same.
+- **The neural network is bound to the safety fence.**:Quantities systems are commonly used"End to Master Planning + Rule/Optimizer security verification or reprocessing"Double Layer,The core difficulty is to determine the difference between the threshold and the high-frequency (HF) protection"Draw dragons.".
 
-## 常见模糊/易夸大表述
+## Common fuzzy/Exaggeration
 
-- 仅报告“端到端碰撞率下降 X%”，未交代是否开启安全护栏、对比基线是什么（规则系统还是上一代端到端）。
-- 仅提“少步扩散推理达到某延迟”，未说明具体模型与采样器、锚点/先验、批大小，以及是否包含感知、前处理和安全护栏耗时。
+- Report only"End-to-end collision rate down. X%",I didn't tell you to open the security fence.,What's the baseline?(The rule system or the previous generation to the end).
+- Just mention"Less proliferation reasoning reaches a certain delay",No specific model and sampler specified,anchor/Pretest,Batch Size,And whether it contains a sense.,Time-consuming for front handling and security fences.
 
-## 高区分度追问方向
+## High Distinction Orientation
 
-1. 锚点集合如何聚类生成？极端场景下目标轨迹不在锚点附近时如何覆盖？
-2. Scorer Head 的正负样本和碰撞/舒适度监督标签如何构造？如何防止打分头过拟合开环专家轨迹？
-3. 端到端轨迹与安全护栏出现明显分歧（如急刹 vs 激进绕行）时，平滑过渡与降级触发条件如何设计？
+1. How the condensation of anchor points is formed in a cluster?How to cover the target's trajectory in the extreme scenario when it's not near the anchor.?
+2. Scorer Head and collisions/Comfortable monitoring labels?How to prevent the dichotomy of the choreographer.?
+3. There's a clear disagreement between the end-to-end trajectory and the security fence.(It's urgent. vs Radical bypass)Time,How smooth transition and downgrading triggers are designed?
